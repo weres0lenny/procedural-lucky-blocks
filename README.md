@@ -8,7 +8,7 @@ So basically after I created my own data-driven lucky blocks mod (see link below
 
 ---
 
-A standalone, **block-only Fabric 26.3 Procedural Lucky Block mod** that synthesizes deterministic, multi-stage outcomes on the fly by scanning Minecraft's live loaded registries (blocks, items, entities, NBT structure templates, status effects, enchantments, particles, sounds, jukebox songs, and armor trims) — **and lets players and datapack creators add their own generator algorithms, custom archetypes, custom twists, and custom effect types**.
+A standalone, **block-only Fabric 26.3 Procedural Lucky Block mod** that synthesizes deterministic, multi-stage outcomes on the fly by scanning Minecraft's live loaded registries (blocks, items, entities, NBT structure templates, status effects, enchantments, particles, sounds, jukebox songs, and armor trims) — **and lets players and datapack creators add their own generator algorithms, custom archetypes, custom twists, custom recipes, and custom effect types**.
 
 > **Looking for fixed-outcome datapack Lucky Blocks (including the Classic Lucky Blocks recreation)?** Check out the companion standalone mod [**Customizable Lucky Blocks**](https://github.com/weres0lenny/customizable-lucky-blocks).
 
@@ -16,27 +16,30 @@ A standalone, **block-only Fabric 26.3 Procedural Lucky Block mod** that synthes
 
 ## Highlights
 
-- **100% Standalone & Block-Only**:
-  - Craft the **Chaos Lucky Block** (`procedural_lucky_blocks:chaos_lucky_block`) using pure-vanilla ingredients: **4 Amethyst Shards + 4 Gold Ingots surrounding 1 Dropper** (`AGA / GDG / AGA`).
+- **100% Standalone, Block-Only & Data-Driven Recipes**:
+  - Craft the **Chaos Lucky Block** (`procedural_lucky_blocks:chaos_lucky_block`) via the datapack-editable shaped recipe (`data/procedural_lucky_blocks/recipe/chaos_lucky_block.json`): **4 Amethyst Shards + 4 Gold Ingots surrounding 1 Dropper** (`AGA / GDG / AGA`).
+  - **Survival Luck Infusion**: Combine any Chaos Lucky Block shapelessly with valuables (**+Luck**, up to `+100`) or cursed items (**-Luck**, down to `-100`) to tune its Luck in Survival—preserving its custom `algorithm` and updating its `chaos_seed`! Defined 100% in JSON (`data/procedural_lucky_blocks/recipe/chaos_lucky_block_luck_infusion.json`) with configurable `base_item`, `min_luck`, `max_luck`, `item_luck`, and `tag_luck` (zero hardcoded item tables).
   - Break in Survival without Silk Touch—or trigger with Redstone—to unleash procedural chaos. **Silk Touch** preserves `procedural_lucky_blocks:chaos_data` (`luck` & optional `algorithm`) and `procedural_lucky_blocks:chaos_seed`!
   - Includes **Neutral**, **Lucky (+80)**, and **Unlucky (-80)** Chaos Lucky Blocks in the Creative tab.
-- **Three Switchable Datapack Generator Algorithms** (hot-reloadable via `/reload`):
-  - **`procedural_lucky_blocks:classic` (v1 Default)** — classic unsalted luck odds, unified palette, 12 archetypes, up to 1 twist.
-  - **`procedural_lucky_blocks:expanded` (v2)** — luck-salted RNG, signature block/item pools, 3 palette strategies, 20 archetypes (including interactive challenges & anomalies), up to 2 stacked mutators.
-  - **`procedural_lucky_blocks:vanilla_v3` ("Vanilla Alchemy v3")** — pure-vanilla synthesis combining 17 archetypes (custom data-component relics, rare wandering traders, redstone shrines/dispensers, dyed bundles/shulkers/pots, display sculptures) and 4 pure-vanilla twists without scripted minigames.
-- **Add Your Own Archetypes, Twists & Effect Types**:
-  - **Custom Datapack Archetypes** (`data/<ns>/procedural_lucky_blocks/archetype/*.json`) & **Custom Datapack Twists** (`data/<ns>/procedural_lucky_blocks/twist/*.json`) with dynamic theme placeholders (`{primary_block}`, `{chaos*3+4}`, `{primary_color}`, `{title}`, etc.) and conflict-free `auto_inject_into` rules!
-  - **33 Built-in Composable Effect Types** (`procedural_lucky_blocks:effect_type` registry, including `sequence`, `delay`, `particles`, `sound`, `message`, `explode`, `command`, `run_function`, plus all 25 procedural stage engines) — plus Java registration via `ProceduralCustomRegistry`.
-- **Configurable Stages (`1–12`) & Settings** in **Mod Menu** (`config/procedural_lucky_blocks.json`).
+- **Unified Built-in Generator (`procedural_lucky_blocks:default`)** (hot-reloadable via `/reload`):
+  - **Procedural Chaos (Default)** (`procedural_lucky_blocks:default`) — Combines luck-salted RNG (`0x9E3779B97F4A7C15L`), extended vanilla DNA (16 dye colors, dual potions/enchantments, fireworks, armor trims, jukebox songs, custom data-component relics), signature block/item pools, 3 palette strategies, **19 organic vanilla archetypes** (zero scripted minigames), and up to **2 pure-vanilla twists** per opening.
+  - Fall-damage & teleportation outcomes (`gravity_well`, `position_swap`, `swirl_finale`, `bouncy_reality`, `minecraft:levitation`, `shulker_bullet`) are suppressed at neutral/positive luck and biased toward low luck via `low_luck_weight` / `high_luck_weight`; pre-made `sky_drop` slime pads are removed.
+  - Structure template spawning runs `JigsawReplacementProcessor` and filters out Jigsaw, Structure Block, Structure Void, Barrier, Light, and unbreakable blocks.
+  - Vanilla stacked Mob Totems spawn cleanly without floating custom nametags.
+  - Legacy algorithm IDs (`classic`, `expanded`, `vanilla_v3`) in older configs, held blocks, or Roll Codes migrate automatically to `procedural_lucky_blocks:default`.
+- **Add Your Own Generators, Archetypes, Twists, Recipes & Effect Types**:
+  - **Custom Datapack Generators** (`data/<ns>/procedural_lucky_blocks/generator/*.json`), **Archetypes** (`archetype/*.json`), **Twists** (`twist/*.json`), and **Recipes** (`recipe/*.json`) with dynamic theme placeholders (`{primary_block}`, `{chaos*3+4}`, `{primary_color}`, `{title}`, etc.) and conflict-free `auto_inject_into` rules!
+  - **33 Built-in Composable Effect Types** (`procedural_lucky_blocks:effect_type` registry, including `sequence`, `delay`, `particles`, `sound`, `message`, `explode`, `command`, `run_function`, plus all procedural stage engines) — plus Java registration via `ProceduralCustomRegistry`.
+- **Configurable Stages (`1–12`), Hover Tooltips & Settings** in **Mod Menu** (`config/procedural_lucky_blocks.json`), with explanatory tooltips on every control.
 - **Deterministic Seeds, Clickable Chat Roll Codes & Player-Friendly Seed Decipherer**:
-  - Copy Roll Codes from chat (`#<SEED>:L+40:C3:Avanilla_v3`), click `[Decipher]` for an easy-to-read step-by-step breakdown in plain English, or click `[Give Block]` to replay any roll identically!
+  - Copy Roll Codes from chat (`#<SEED>:L+40:C3`), click `[Decipher]` for an easy-to-read step-by-step breakdown in plain English, or click `[Give Block]` to replay any roll identically!
 
 ---
 
 ## Documentation Guides
 
-- [**How It Works**](docs/HOW_IT_WORKS.md) — Deep dive into `ProceduralCatalog`, `CatalogFilters`, seed & Luck mathematics, `ThemeVariables` & Extended Vanilla DNA, palette strategies, `classic` vs `expanded` vs `vanilla_v3`, and runtime safety limits.
-- [**Datapack, Custom Generators, Archetypes, Twists & Effects Guide**](docs/DATAPACK_AND_CUSTOM_GENERATORS.md) — Complete JSON schemas for custom generator algorithms, custom archetypes, custom twists, theme placeholders, all **33 `procedural_lucky_blocks:*` effect types**, and Java addon registration via `ProceduralCustomRegistry`.
+- [**How It Works**](docs/HOW_IT_WORKS.md) — Deep dive into `ProceduralCatalog`, `CatalogFilters`, seed & Luck mathematics, `ThemeVariables` & Extended Vanilla DNA, luck-scaled weights, Jigsaw-free structures, data-driven recipes, and runtime safety limits.
+- [**Datapack, Custom Generators, Archetypes, Twists, Recipes & Effects Guide**](docs/DATAPACK_AND_CUSTOM_GENERATORS.md) — Complete JSON schemas for custom generator algorithms (including `low_luck_weight` / `high_luck_weight`), custom archetypes, custom twists, custom block & luck-infusion recipes (`item_luck` & `tag_luck`), theme placeholders, all **33 `procedural_lucky_blocks:*` effect types**, and Java addon registration via `ProceduralCustomRegistry`.
 
 ---
 
@@ -52,7 +55,7 @@ Ready to drop into any world right away:
 3. Select one of its two generators in **Mod Menu → Algorithm** or by command:
    - **`hyper_chaos:singularity`** (*Hyper Chaos: Singularity*) — mixes all **12 custom archetypes**, 23 built-in archetypes, escalating palette contrast, extended vanilla DNA, and up to **4 stacked pre/post twists** per opening.
    - **`hyper_chaos:pure_custom`** (*Hyper Chaos: Custom Showcase*) — draws exclusively from the 12 custom archetypes and 6 custom twists (`max_twists: 3`).
-4. Because all 12 custom archetypes and 6 custom twists use `"auto_inject_into": ["*"]`, they also enrich `classic`, `expanded`, and `vanilla_v3` automatically unless overridden!
+4. Because all 12 custom archetypes and 6 custom twists use `"auto_inject_into": ["*"]`, they also enrich `procedural_lucky_blocks:default` automatically unless overridden!
 
 ---
 
@@ -92,4 +95,4 @@ Output JAR: `build/libs/procedural-lucky-blocks-0.1.0.jar`
 
 ## AI Assistance Disclosure
 
-Virtually all of the Java source code, datapack generator definitions, tests, and documentation in this repository were written with AI assistance under human direction, design iteration, and hands-on playtesting. All procedural planning, seed determinism, Silk Touch preservation, datapack parsing, and gameplay effects are verified by automated JUnit unit tests and Minecraft Fabric GameTests.
+Virtually all of the Java source code, datapack generator definitions, tests, and documentation in this repository were written with AI assistance under human direction, design iteration, and hands-on playtesting. All procedural planning, seed determinism, Silk Touch preservation, datapack parsing, data-driven recipes, and gameplay effects are verified by automated JUnit unit tests and Minecraft Fabric GameTests.

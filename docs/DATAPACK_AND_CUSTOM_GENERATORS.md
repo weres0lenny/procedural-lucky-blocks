@@ -1,21 +1,25 @@
-# Procedural Lucky Blocks — Datapack, Custom Generators, Archetypes, Twists & Effects Guide
+# Procedural Lucky Blocks — Datapack, Custom Generators, Archetypes, Twists, Recipes & Effects Guide
 
-**Procedural Lucky Blocks** exposes **three reloadable datapack registries** (`/reload`-friendly) plus a **codec-backed `ProceduralEffect` registry** for Java addons:
+**Procedural Lucky Blocks** exposes **three reloadable custom datapack registries** plus **vanilla-standard datapack recipes** (`/reload`-friendly) and a **codec-backed `ProceduralEffect` registry** for Java addons:
 
 ```text
 <your_datapack>/
 ├── pack.mcmeta
-└── data/<namespace>/procedural_lucky_blocks/
-    ├── generator/<algorithm_id>.json   # Generator algorithms
-    ├── archetype/<archetype_id>.json   # Custom stage archetypes (with theme placeholders!)
-    └── twist/<twist_id>.json           # Custom pre/post twists
+└── data/<namespace>/
+    ├── recipe/
+    │   ├── <custom_block_recipe>.json       # Block crafting recipe(s)
+    │   └── <custom_infusion_recipe>.json    # Luck Infusion catalyst recipe(s)
+    └── procedural_lucky_blocks/
+        ├── generator/<algorithm_id>.json    # Generator algorithms
+        ├── archetype/<archetype_id>.json    # Custom stage archetypes (with theme placeholders!)
+        └── twist/<twist_id>.json            # Custom pre/post twists
 ```
 
 ---
 
 ## 1. Custom Datapack Generator Algorithms (`generator/*.json`)
 
-Create new synthesis algorithms—or override `classic`, `expanded`, or `vanilla_v3`—without writing Java code!
+Create new synthesis algorithms—or override `procedural_lucky_blocks:default`—without writing Java code! (Legacy IDs `classic`, `expanded`, and `vanilla_v3` automatically resolve to `procedural_lucky_blocks:default`.)
 
 Select your generator via:
 - **Mod Menu** -> **Algorithm**
@@ -47,7 +51,7 @@ Select your generator via:
   "selection": {
     "use_signature_pools": true,
     "roll_contrast_theme": true,
-    "default_personality_bias_percent": 65,
+    "default_personality_bias_percent": 45,
     "roll_extended_theme": true
   },
   "palette_strategies": [
@@ -64,23 +68,24 @@ Select your generator via:
     "archetypes": [
       { "id": "component_relic", "weight": 4, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
       { "id": "block_fountain", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "gravity_well", "weight": 1, "low_luck_weight": 5, "high_luck_weight": 0 },
       { "id": "my_pack:crystal_burst", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false }
     ],
     "fallback_archetypes": ["component_relic", "cursed_loot", "vanilla_spectacle"],
     "attributes": [
-      { "name": "jump_strength", "good_delta": 0.75, "chaotic_delta": 1.35, "operation": "add_multiplied_base" },
-      { "name": "gravity", "good_delta": -0.5, "chaotic_delta": 0.65, "operation": "add_multiplied_base" }
+      { "name": "jump_strength", "good_delta": 0.40, "chaotic_delta": 0.90, "operation": "add_multiplied_base" },
+      { "name": "gravity", "good_delta": -0.35, "chaotic_delta": 0.60, "operation": "add_multiplied_base" }
     ],
     "tuning": {
       "structure_template_chance": 0.4,
-      "glider_base_chance": 0.15,
-      "glider_luck_slope": 0.30,
+      "glider_base_chance": 0.12,
+      "glider_luck_slope": 0.25,
       "attribute_luck_mode": "continuous",
       "fountain_hurt_mode": "tiered",
       "transmute_patterns": ["floor", "sphere", "checkerboard", "spiral", "ring"],
       "fountain_patterns": ["fountain", "ring", "spiral", "rain"],
       "gravity_modes": ["vortex", "anti_gravity", "orbital_swirl", "repulsor"],
-      "warp_modes": ["random_blink", "sky_drop", "swap_nearest_entity", "spin_dizzy"],
+      "warp_modes": ["random_blink", "swap_nearest_entity", "spin_dizzy"],
       "inventory_modes": ["shuffle_hotbar", "funny_hat", "decoy_fountain"],
       "anomaly_kinds": ["spring_trail", "item_magnet_storm", "gravity_pulse", "phantom_prank"],
       "challenge_kinds": ["dont_touch_floor", "break_the_core", "freeze_statue", "hot_potato_run"],
@@ -97,7 +102,7 @@ Select your generator via:
     "griefing_remap_to_fallback": true,
     "entries": [
       { "id": "firework_finale", "weight": 3, "griefing": false, "combat_blocked": false },
-      { "id": "potion_shower", "weight": 2, "griefing": false, "combat_blocked": false },
+      { "id": "swirl_finale", "weight": 1, "low_luck_weight": 3, "high_luck_weight": 0 },
       { "id": "my_pack:golden_salute", "weight": 2, "griefing": false, "combat_blocked": false }
     ]
   },
@@ -108,23 +113,94 @@ Select your generator via:
 }
 ```
 
-### Built-in Archetype IDs (25)
-- Classic 12: `structure`, `block_transmute`, `mob_totem`, `cursed_loot`, `temp_attribute`, `block_fountain`, `gravity_well`, `position_swap`, `weather_sky`, `lingering_zone`, `chain_reaction`, `inventory_trick`
-- Expanded 8 (`v2`): `mob_swarm`, `projectile_barrage`, `mimic_container`, `timed_challenge`, `world_anomaly`, `reactive_trap`, `entity_mutator`, `lucky_roulette`
-- Vanilla Alchemy 5 (`v3`): `component_relic`, `custom_trader`, `redstone_contraption`, `vanilla_stash`, `vanilla_spectacle`
+### Optional Luck-Scaled Weights (`low_luck_weight` & `high_luck_weight`)
 
-### Built-in Twist IDs (22)
-- Classic 6 (`v1`): `echo_mutation`, `fakeout_pause`, `pinata_guardian`, `arena_floor`, `swirl_finale`, `lucky_cascade`
-- Expanded 12 (`v2`): `double_vision`, `fakeout_bait`, `echo_escalation`, `pinata_curse`, `midas_aftershock`, `bouncy_reality`, `sky_shift`, `sound_carnival`, `chain_mystery_block`, `chaos_arena_ring`, `vortex_convergence`, `surprise_reverse`
-- Vanilla Alchemy 4 (`v3`): `firework_finale`, `potion_shower`, `dyed_bundle_gift`, `jukebox_encore`
+Both `stage_rules.archetypes` entries and `twist_rules.entries` accept optional integer fields:
+- `"low_luck_weight"` (`-1..10000`, default `-1`): used instead of `"weight"` when `effectiveLuck <= -20`.
+- `"high_luck_weight"` (`-1..10000`, default `-1`): used instead of `"weight"` when `effectiveLuck >= 15`.
+- Setting either to `0` completely disables that archetype or twist at high or low luck; `-1` (or omitting the key) keeps the base `"weight"`.
+
+### Built-in Archetype IDs (25 total; 19 active in `default`)
+- **In `default` (19 organic vanilla)**: `structure`, `block_transmute`, `mob_totem`, `cursed_loot`, `temp_attribute`, `block_fountain`, `gravity_well`, `position_swap`, `weather_sky`, `lingering_zone`, `chain_reaction`, `inventory_trick`, `mob_swarm`, `projectile_barrage`, `component_relic`, `custom_trader`, `redstone_contraption`, `vanilla_stash`, `vanilla_spectacle`
+- **Available for custom datapack generators (6 scripted)**: `mimic_container`, `timed_challenge`, `world_anomaly`, `reactive_trap`, `entity_mutator`, `lucky_roulette`
+
+### Built-in Twist IDs (22 total; 14 active in `default`)
+- **In `default` (14 organic vanilla)**: `echo_mutation`, `fakeout_pause`, `pinata_guardian`, `arena_floor`, `swirl_finale`, `lucky_cascade`, `double_vision`, `bouncy_reality`, `sound_carnival`, `chain_mystery_block`, `firework_finale`, `potion_shower`, `dyed_bundle_gift`, `jukebox_encore`
+- **Available for custom datapack generators (8 additional mutators)**: `fakeout_bait`, `echo_escalation`, `pinata_curse`, `midas_aftershock`, `sky_shift`, `chaos_arena_ring`, `vortex_convergence`, `surprise_reverse`
 
 ---
 
-## 2. Custom Datapack Archetypes (`archetype/*.json`) & Twists (`twist/*.json`)
+## 2. Customizing Crafting & Luck Infusion Recipes (`recipe/*.json`)
+
+Both crafting the block itself and infusing it with Luck are **100% datapack-driven** and hot-reload via `/reload` with **no hardcoded Java item tables**.
+
+### A. Changing the Block Crafting Recipe
+Override `data/procedural_lucky_blocks/recipe/chaos_lucky_block.json` (or add alternative recipes in your own datapack namespace):
+
+```json
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "D": "minecraft:dropper"
+  },
+  "pattern": [
+    "AGA",
+    "GDG",
+    "AGA"
+  ],
+  "result": {
+    "id": "procedural_lucky_blocks:chaos_lucky_block"
+  }
+}
+```
+
+### B. Customizing Survival Luck Infusion (`procedural_lucky_blocks:luck_infusion`)
+Override `data/procedural_lucky_blocks/recipe/chaos_lucky_block_luck_infusion.json` to change catalyst values, change `min_luck`/`max_luck`, add modded items/tags, or disable specific items—or add extra infusion recipes under your own namespace (e.g. `data/my_pack/recipe/my_tag_infusion.json`)!
+
+#### Schema (`procedural_lucky_blocks:luck_infusion`)
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `base_item` | Identifier | `procedural_lucky_blocks:chaos_lucky_block` | Item ID that acts as the Chaos Lucky Block base in the crafting grid (must appear once). |
+| `min_luck` | int (`-100..100`) | `-100` | Lower clamp after summing all catalyst deltas. |
+| `max_luck` | int (`-100..100`) | `100` | Upper clamp after summing all catalyst deltas. |
+| `item_luck` | map `<item_id, -100..100>` | `{}` | Exact item ID -> luck delta per item in the crafting grid. |
+| `tag_luck` | map `<tag_id, -100..100>` | `{}` | Item tag (`"#namespace:path"` or `"namespace:path"`) -> luck delta fallback (checked in JSON key order if no exact `item_luck` match). |
+
+#### Default Catalysts (`chaos_lucky_block_luck_infusion.json`)
+- **+Luck**: `gold_nugget` (`+2`), `amethyst_shard` / `lapis_lazuli` / `quartz` (`+4`), `gold_ingot` (`+10`), `golden_carrot` (`+12`), `emerald` (`+15`), `diamond` (`+20`), `golden_apple` (`+25`), `rabbit_foot` (`+30`), `gold_block` / `emerald_block` / `totem_of_undying` (`+50`), `netherite_ingot` (`+60`), `diamond_block` (`+75`), `enchanted_golden_apple` / `nether_star` (`+100`).
+- **-Luck**: `rotten_flesh` / `bone` (`-5`), `soul_sand` (`-8`), `poisonous_potato` / `spider_eye` (`-10`), `pufferfish` / `phantom_membrane` (`-15`), `fermented_spider_eye` / `crying_obsidian` (`-20`), `echo_shard` (`-25`), `wither_rose` (`-40`).
+
+#### Tag & Modpack Infusion Example (`data/my_pack/recipe/modded_luck_infusion.json`)
+
+```json
+{
+  "type": "procedural_lucky_blocks:luck_infusion",
+  "base_item": "procedural_lucky_blocks:chaos_lucky_block",
+  "min_luck": -100,
+  "max_luck": 100,
+  "item_luck": {
+    "minecraft:echo_shard": -50
+  },
+  "tag_luck": {
+    "#c:gems/ruby": 25,
+    "#minecraft:planks": 2
+  }
+}
+```
+
+Whenever a player crafts a Chaos Lucky Block with matching catalysts, its `procedural_lucky_blocks:chaos_data` (`luck` + preserved `algorithm`) and `procedural_lucky_blocks:chaos_seed` (`:L...`) update automatically.
+
+---
+
+## 3. Custom Datapack Archetypes (`archetype/*.json`) & Twists (`twist/*.json`)
 
 Players and modpack authors can add **new procedural stage archetypes** and **new twists** using any combination of the 33 registered `procedural_lucky_blocks:effect_type` codecs—**without editing existing generator JSONs**!
 
-- Set `"auto_inject_into": ["*"]` (or list specific algorithms like `["procedural_lucky_blocks:classic", "procedural_lucky_blocks:vanilla_v3"]`) and `"auto_weight": 3` so multiple datapacks compose cleanly side by side without overriding each other.
+- Set `"auto_inject_into": ["*"]` (or list specific algorithms like `["procedural_lucky_blocks:default", "hyper_chaos:singularity"]`) and `"auto_weight": 3` so multiple datapacks compose cleanly side by side without overriding each other.
 - Or reference your `<namespace>:<id>` directly inside a custom generator's `stage_rules.archetypes` or `twist_rules.entries`.
 
 ### Custom Archetype Example (`data/my_pack/procedural_lucky_blocks/archetype/crystal_shower.json`)
@@ -182,7 +258,7 @@ Players and modpack authors can add **new procedural stage archetypes** and **ne
   "min_luck": 0,
   "max_luck": 100,
   "min_chaos": 1,
-  "auto_inject_into": ["procedural_lucky_blocks:vanilla_v3"],
+  "auto_inject_into": ["procedural_lucky_blocks:default"],
   "auto_weight": 2,
   "effects": [
     {
@@ -223,7 +299,7 @@ Verify loaded packs anytime with `/procedurallucky custom` and `/reload`!
 
 ---
 
-## 3. All 33 Built-in Effect Types (`procedural_lucky_blocks:*`)
+## 4. All 33 Built-in Effect Types (`procedural_lucky_blocks:*`)
 
 Use inside `archetype/*.json`, `twist/*.json`, `sequence`, or `delay`:
 
@@ -243,7 +319,7 @@ Use inside `archetype/*.json`, `twist/*.json`, `sequence`, or `delay`:
 11. **`gravity_well`**: `{ "mode": "vortex|anti_gravity|orbital_swirl|repulsor", "radius": 8.0, "strength": 0.22, "duration_ticks": 80, "particle": "minecraft:portal" }`
 12. **`block_fountain`**: `{ "palette": ["minecraft:sand", "minecraft:gold_block"], "count": 10, "pattern": "fountain|ring|spiral|rain", "speed": 0.65, "hurt_entities": false, "float_momentarily": false }`
 13. **`mob_totem`**: `{ "entities": ["minecraft:pig", "minecraft:zombie"], "base_scale": 1.0, "glowing": false, "armored": false, "gear_item": "minecraft:golden_helmet", "enchantment": "minecraft:protection", "potion_effect": "minecraft:speed", "totem_title": "Tower Boss" }`
-14. **`position_swap`**: `{ "mode": "random_blink|sky_drop|swap_nearest_entity|spin_dizzy", "max_distance": 10.0, "place_slime_pad": true }`
+14. **`position_swap`**: `{ "mode": "random_blink|sky_drop|swap_nearest_entity|spin_dizzy", "max_distance": 10.0, "place_slime_pad": false }`
 15. **`weather_and_sky`**: `{ "weather": "clear|rain|thunder|keep", "duration_ticks": 2400, "set_time": 13000, "lightning_count": 0 }`
 16. **`lingering_zone`**: `{ "effects": ["minecraft:speed"], "count": 1, "radius": 3.5, "duration_ticks": 160, "amplifier": 0, "particle": "minecraft:witch", "pattern": "point|ring" }`
 17. **`procedural_structure`**: `{ "mode": "parametric|template", "template": "minecraft:igloo/top", "shape": "shrine|pillar|dome|pyramid|cage|checkerboard|spiral_staircase|floating_island|ring_arena|bridge_cross|hollow_room|meteor_crater", "palette": ["minecraft:gold_block","minecraft:quartz_block"], "size": 4, "integrity": 1.0, "rotate_with_player": true }`
@@ -251,7 +327,7 @@ Use inside `archetype/*.json`, `twist/*.json`, `sequence`, or `delay`:
 19. **`chain_reaction`**: `{ "wave_effect": "particles_and_sound|lightning|wind_charge|falling_blocks|fireworks", "waves": 4, "interval_ticks": 8, "radius_step": 1.8, "block": "minecraft:sand", "particle": "minecraft:firework", "sound": "minecraft:block.amethyst_block.chime" }`
 20. **`inventory_trick`**: `{ "mode": "shuffle_hotbar|funny_hat|decoy_fountain", "novelty_item": "minecraft:poisonous_potato", "count": 6 }`
 
-### Interactive, Reactive & Anomaly Effects (`v2`, 8)
+### Interactive, Reactive & Anomaly Effects (8, custom datapacks)
 21. **`mob_swarm`**: `{ "entities": ["minecraft:pig"], "formation": "circle|ambush_ring|tiny_swarm|parachute_drop", "count": 5, "scale": 0.7, "glowing": false, "gear_item": "...", "enchantment": "...", "mob_effect": "..." }`
 22. **`projectile_barrage`**: `{ "projectile_kind": "wind_charge|evoker_fangs|shulker_bullet|fireball|arrow_fan|snowball|xp_bottle|firework", "pattern": "ring_outward|fountain_geyser|evoker_fang_lines|sky_meteor", "count": 8, "speed": 0.85 }`
 23. **`mimic_container`**: `{ "barrel": false, "loot_items": ["minecraft:diamond"], "enchantment": "...", "trapped": true, "trap_payoff": "ambush_mobs|wind_burst|jackpot_scatter", "trap_entity": "minecraft:silverfish" }`
@@ -261,7 +337,7 @@ Use inside `archetype/*.json`, `twist/*.json`, `sequence`, or `delay`:
 27. **`entity_mutator`**: `{ "mutation_kind": "pinata_curse|shrink_frenzy|titan_growth|bouncy_party|sky_launch|funny_hats", "radius": 8.0, "prop_item": "minecraft:cookie", "mob_effect": "..." }`
 28. **`lucky_roulette`**: `{ "preview_blocks": ["minecraft:gold_block","minecraft:diamond_block"], "final_payoff": "jackpot_loot|mob_totem|mini_fountain|mystery_buff", "payoff_block": "...", "payoff_item": "...", "payoff_entity": "..." }`
 
-### Pure-Vanilla Combinatorial Effects (`v3`, 5)
+### Pure-Vanilla Combinatorial Effects (5)
 29. **`component_relic`**: `{ "relic_mode": "edible_relic|totem_relic|wearable_charm|attribute_tool|custom_brew|trimmed_gear|music_relic", "base_item": "minecraft:golden_apple", "remainder_item": "minecraft:gold_nugget", "enchantments": ["minecraft:unbreaking"], "enchant_level": 2, "effects": ["minecraft:speed"], "attribute": "jump_strength", "attribute_delta": 0.5, "attribute_op": "add_multiplied_base", "primary_color": "cyan", "jukebox_song": "minecraft:pigstep", "trim_ids": ["minecraft:wild","minecraft:amethyst"], "custom_name": "Relic" }`
 30. **`custom_trader`**: `{ "trader_title": "Alchemy Peddler", "mount_entity": "minecraft:camel", "primary_block": "minecraft:gold_block", "primary_item": "minecraft:diamond_sword", "secondary_item": "minecraft:amethyst_shard", "treasure_item": "minecraft:totem_of_undying", "enchantment": "minecraft:sharpness", "effects": ["minecraft:speed"], "primary_color": "cyan", "luck_tier": 25 }`
 31. **`redstone_contraption`**: `{ "contraption_mode": "dispenser_burst|jukebox_shrine|slime_launcher|tnt_disguise_salute|mob_spawner_altar", "palette": ["minecraft:gold_block","minecraft:quartz_block"], "ammo_item": "minecraft:firework_rocket", "mob_effect": "minecraft:speed", "jukebox_song": "minecraft:pigstep", "spawner_entity": "minecraft:breeze", "primary_color": "cyan", "secondary_color": "magenta", "firework_shape": "star" }`
@@ -270,7 +346,7 @@ Use inside `archetype/*.json`, `twist/*.json`, `sequence`, or `delay`:
 
 ---
 
-## 4. Java Mod Developer Extensibility (`ProceduralCustomRegistry`)
+## 5. Java Mod Developer Extensibility (`ProceduralCustomRegistry`)
 
 Other Fabric mods can register brand-new `ProceduralEffect` codecs directly into `procedural_lucky_blocks:effect_type`—and once registered, datapack authors can immediately reference them inside `archetype/*.json` and `twist/*.json` (complete with `{theme}` placeholder substitution!):
 

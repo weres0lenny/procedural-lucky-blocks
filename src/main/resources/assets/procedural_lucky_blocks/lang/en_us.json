@@ -4,5 +4,6 @@
   "item.procedural_lucky_blocks.chaos_lucky_block": "Chaos Lucky Block",
   "tooltip.procedural_lucky_blocks.algorithm": "Generator: %s",
   "tooltip.procedural_lucky_blocks.luck": "Luck: %s",
-  "tooltip.procedural_lucky_blocks.seed": "Seed: %s"
+  "tooltip.procedural_lucky_blocks.seed": "Seed: %s",
+  "tooltip.procedural_lucky_blocks.infusion_hint": "Craft with valuables (+Luck) or cursed items (-Luck)"
 }

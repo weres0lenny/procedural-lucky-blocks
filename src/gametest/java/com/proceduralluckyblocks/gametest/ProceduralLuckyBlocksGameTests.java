@@ -50,9 +50,12 @@ import com.proceduralluckyblocks.engine.RollCode;
 import com.proceduralluckyblocks.engine.RollHistory;
 import com.proceduralluckyblocks.engine.SeedDecipherer;
 import com.proceduralluckyblocks.engine.ThemeTemplateResolver;
+import com.proceduralluckyblocks.item.ChaosLuckyBlockItem;
+import com.proceduralluckyblocks.recipe.LuckInfusionRecipe;
 import com.proceduralluckyblocks.registry.ModChaosRegistries;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,6 +67,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -73,8 +77,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -85,6 +91,10 @@ import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
@@ -92,19 +102,19 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ProceduralLuckyBlocksGameTests {
 	@GameTest
 	public void standaloneModLoadsGeneratorsEffectsAndCustomRegistries(GameTestHelper helper) {
 		HolderLookup.Provider registries = helper.getLevel().getServer().reloadableRegistries().lookup();
 		HolderLookup.RegistryLookup<ProceduralAlgorithm> generators = registries.lookupOrThrow(ModChaosRegistries.GENERATOR_KEY);
+		Identifier testCustomId = Identifier.fromNamespaceAndPath("procedural_lucky_blocks_test", "test_custom");
 
-		helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.CLASSIC_ID)).isPresent(),
-				"Expected built-in classic generator to load standalone");
-		helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.EXPANDED_ID)).isPresent(),
-				"Expected built-in expanded generator to load standalone");
-		helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.VANILLA_V3_ID)).isPresent(),
-				"Expected built-in vanilla_v3 generator to load standalone");
+		helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.DEFAULT_ID)).isPresent(),
+				"Expected built-in default generator to load standalone");
+		helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, testCustomId)).isPresent(),
+				"Expected test_custom datapack generator to load in gametest");
 		helper.assertTrue(ModChaosRegistries.EFFECT_TYPE.size() >= 33,
 				"Expected at least 33 built-in procedural effect types, found " + ModChaosRegistries.EFFECT_TYPE.size());
 
@@ -145,7 +155,7 @@ public class ProceduralLuckyBlocksGameTests {
 
 		ProceduralConfig cfg = new ProceduralConfig(
 				3, 1, 1, List.of(), false, false, false, Optional.of(0x424242L), false,
-				1.0, 100, true, "instant", 0, true, ProceduralAlgorithm.CLASSIC_ID
+				1.0, 100, true, "instant", 0, true, ProceduralAlgorithm.DEFAULT_ID
 		);
 		ProceduralCatalog.Snapshot catalog = ProceduralCatalog.forLevel(helper.getLevel());
 		ProceduralRecipe recipe = ProceduralPlanner.plan(0x424242L, 25, cfg, catalog, customAlgo, customSnapshot);
@@ -263,7 +273,7 @@ public class ProceduralLuckyBlocksGameTests {
 			int luck = lucks[i % lucks.length];
 			long seed = 9001L + i * 1337L;
 			ProceduralConfig cfg = new ProceduralConfig(chaos, 1, 4, List.of(), false, false, false, Optional.of(seed), false);
-			ProceduralRecipe recipe = ProceduralPlanner.plan(seed, luck, cfg, catalog, ProceduralAlgorithm.CLASSIC_V1);
+			ProceduralRecipe recipe = ProceduralPlanner.plan(seed, luck, cfg, catalog, ProceduralAlgorithm.DEFAULT);
 			ProceduralContext ctx = new ProceduralContext(
 					helper.getLevel(), abs, Blocks.AIR.defaultBlockState(), player, ItemStack.EMPTY,
 					helper.getLevel().getRandom(), luck, 0
@@ -308,7 +318,7 @@ public class ProceduralLuckyBlocksGameTests {
 		helper.assertBlockPresent(Blocks.DIAMOND_BLOCK, stoneRel);
 		helper.assertBlockPresent(Blocks.BEDROCK, bedrockRel);
 
-		// 3. MobTotemEffect spawns riding stack
+		// 3. MobTotemEffect spawns riding stack with NO floating custom nametags
 		new MobTotemEffect(
 				List.of(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("pig")), EntityTypes.ZOMBIE),
 				1.2F, true, true, Optional.of(Items.GOLDEN_HELMET), Optional.empty(), Optional.of(MobEffects.SPEED),
@@ -316,6 +326,13 @@ public class ProceduralLuckyBlocksGameTests {
 		).execute(ctx);
 		List<Zombie> zombies = helper.getEntities(EntityTypes.ZOMBIE, originRel, 4.0);
 		helper.assertTrue(zombies.stream().anyMatch(Zombie::isPassenger), "Expected MobTotem upper mob to ride lower mob");
+		for (Zombie z : zombies) {
+			helper.assertTrue(z.getCustomName() == null && !z.isCustomNameVisible(),
+					"Expected MobTotem upper mob to have no floating custom nametag");
+			Entity vehicle = z.getVehicle();
+			helper.assertTrue(vehicle != null && vehicle.getCustomName() == null && !vehicle.isCustomNameVisible(),
+					"Expected MobTotem base mob to have no floating custom nametag");
+		}
 
 		// 4. ProceduralStructureEffect places parametric shrine & template
 		BlockPos shrineRel = new BlockPos(7, 2, 4);
@@ -523,14 +540,11 @@ public class ProceduralLuckyBlocksGameTests {
 		try {
 			HolderLookup.Provider registries = helper.getLevel().getServer().reloadableRegistries().lookup();
 			HolderLookup.RegistryLookup<ProceduralAlgorithm> generators = registries.lookupOrThrow(ModChaosRegistries.GENERATOR_KEY);
-			helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.CLASSIC_ID)).isPresent(),
-					"Expected classic generator datapack entry to load");
-			helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.EXPANDED_ID)).isPresent(),
-					"Expected expanded generator datapack entry to load");
-			helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.VANILLA_V3_ID)).isPresent(),
-					"Expected vanilla_v3 generator datapack entry to load");
-			helper.assertTrue(ProceduralAlgorithm.DEFAULT_ID.equals(ProceduralAlgorithm.CLASSIC_ID),
-					"Expected classic v1 to be default algorithm");
+			Identifier testCustomId = Identifier.fromNamespaceAndPath("procedural_lucky_blocks_test", "test_custom");
+			helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, ProceduralAlgorithm.DEFAULT_ID)).isPresent(),
+					"Expected default generator datapack entry to load");
+			helper.assertTrue(generators.get(ResourceKey.create(ModChaosRegistries.GENERATOR_KEY, testCustomId)).isPresent(),
+					"Expected test_custom generator datapack entry to load");
 
 			BlockPos originAbs = helper.absolutePos(new BlockPos(4, 2, 4));
 			ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -541,53 +555,51 @@ public class ProceduralLuckyBlocksGameTests {
 					helper.getLevel().getRandom(), 30, 0
 			);
 
-			ProceduralConfig classicCfg = new ProceduralConfig(
-					3, 2, 3, List.of(), false, false, false, Optional.of(0x11223344L), false,
-					1.0, 100, true, "instant", 0, false, ProceduralAlgorithm.CLASSIC_ID
+			ProceduralConfig defaultCfg = new ProceduralConfig(
+					4, 2, 4, List.of(), false, false, false, Optional.of(0x11223344L), false,
+					1.0, 100, true, "instant", 45, false, ProceduralAlgorithm.DEFAULT_ID
 			);
 			ProceduralExecutor.execute(
-					ProceduralPlanner.plan(0x11223344L, 30, classicCfg, catalog,
-							ModChaosRegistries.resolve(helper.getLevel(), ProceduralAlgorithm.CLASSIC_ID)),
-					ctx, originAbs, classicCfg
+					ProceduralPlanner.plan(0x11223344L, 30, defaultCfg, catalog,
+							ModChaosRegistries.resolve(helper.getLevel(), ProceduralAlgorithm.DEFAULT_ID)),
+					ctx, originAbs, defaultCfg
 			);
 
-			ProceduralConfig expandedCfg = new ProceduralConfig(
+			ProceduralConfig customCfg = new ProceduralConfig(
 					4, 2, 4, List.of(), false, false, false, Optional.of(0x55667788L), false,
-					1.0, 100, true, "instant", 60, true, ProceduralAlgorithm.EXPANDED_ID
+					1.0, 100, true, "instant", 50, false, testCustomId
 			);
 			ProceduralExecutor.execute(
-					ProceduralPlanner.plan(0x55667788L, 30, expandedCfg, catalog,
-							ModChaosRegistries.resolve(helper.getLevel(), ProceduralAlgorithm.EXPANDED_ID)),
-					ctx, originAbs, expandedCfg
+					ProceduralPlanner.plan(0x55667788L, 30, customCfg, catalog,
+							ModChaosRegistries.resolve(helper.getLevel(), testCustomId)),
+					ctx, originAbs, customCfg
 			);
 
-			ProceduralConfig v3Cfg = new ProceduralConfig(
-					4, 2, 4, List.of(), false, false, false, Optional.of(0x99AABBCCL), false,
-					1.0, 100, true, "instant", 45, true, ProceduralAlgorithm.VANILLA_V3_ID
-			);
-			ProceduralExecutor.execute(
-					ProceduralPlanner.plan(0x99AABBCCL, 30, v3Cfg, catalog,
-							ModChaosRegistries.resolve(helper.getLevel(), ProceduralAlgorithm.VANILLA_V3_ID)),
-					ctx, originAbs, v3Cfg
-			);
+			// Legacy built-in ID resolves to default cleanly
+			Identifier legacyClassic = Identifier.fromNamespaceAndPath("procedural_lucky_blocks", "classic");
+			ProceduralAlgorithm resolvedLegacy = ModChaosRegistries.resolve(helper.getLevel(), legacyClassic);
+			helper.assertTrue(ProceduralAlgorithm.DEFAULT.displayName().equals(resolvedLegacy.displayName()),
+					"Expected legacy algorithm ID to resolve to unified default generator");
 
 			var source = helper.getLevel().getServer().createCommandSourceStack()
 					.withEntity(player)
 					.withPosition(player.position());
 			var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
 
-			helper.assertTrue(dispatcher.execute("procedurallucky algorithms", source) >= 3,
-					"Expected /procedurallucky algorithms to list at least 3 algorithms");
-			helper.assertTrue(dispatcher.execute("procedurallucky config algorithm expanded", source) > 0,
-					"Expected /procedurallucky config algorithm expanded to succeed");
-			helper.assertTrue(ProceduralAlgorithm.EXPANDED_ID.equals(ProceduralGeneratorSettings.get().algorithmId()),
-					"Expected settings algorithmId to become procedural_lucky_blocks:expanded");
-			helper.assertTrue(dispatcher.execute("procedurallucky decipher #CAFEBABE1234:L+40:C3:Aexpanded", source) > 0,
-					"Expected decipher with :Aexpanded to succeed");
-			helper.assertTrue(dispatcher.execute("procedurallucky config algorithm vanilla_v3", source) > 0,
-					"Expected /procedurallucky config algorithm vanilla_v3 to succeed");
-			helper.assertTrue(dispatcher.execute("procedurallucky decipher #CAFEBABE1234:L+40:C3:Avanilla_v3", source) > 0,
-					"Expected decipher with :Avanilla_v3 to succeed");
+			helper.assertTrue(dispatcher.execute("procedurallucky algorithms", source) >= 2,
+					"Expected /procedurallucky algorithms to list at least 2 algorithms");
+			helper.assertTrue(dispatcher.execute("procedurallucky config algorithm procedural_lucky_blocks_test:test_custom", source) > 0,
+					"Expected /procedurallucky config algorithm procedural_lucky_blocks_test:test_custom to succeed");
+			helper.assertTrue(testCustomId.equals(ProceduralGeneratorSettings.get().algorithmId()),
+					"Expected settings algorithmId to become procedural_lucky_blocks_test:test_custom");
+			helper.assertTrue(dispatcher.execute("procedurallucky decipher #CAFEBABE1234:L+40:C3:Aprocedural_lucky_blocks_test@test_custom", source) > 0,
+					"Expected decipher with :Aprocedural_lucky_blocks_test@test_custom to succeed");
+			helper.assertTrue(dispatcher.execute("procedurallucky decipher #CAFEBABE1234:L+40:C3:Aclassic", source) > 0,
+					"Expected decipher with legacy :Aclassic to succeed via fallback");
+			helper.assertTrue(dispatcher.execute("procedurallucky config algorithm default", source) > 0,
+					"Expected /procedurallucky config algorithm default to succeed");
+			helper.assertTrue(ProceduralAlgorithm.DEFAULT_ID.equals(ProceduralGeneratorSettings.get().algorithmId()),
+					"Expected settings algorithmId to become procedural_lucky_blocks:default");
 			helper.assertTrue(dispatcher.execute("procedurallucky config stages 2 10", source) > 0,
 					"Expected /procedurallucky config stages 2 10 to succeed");
 			helper.assertTrue(ProceduralGeneratorSettings.get().minStages == 2 && ProceduralGeneratorSettings.get().maxStages == 10,
@@ -869,7 +881,7 @@ public class ProceduralLuckyBlocksGameTests {
 
 		helper.assertTrue(dispatcher.execute("procedurallucky decipher #CAFEBABE1234:L0:C3:T55", nonOpSource) > 0,
 				"Expected non-OP player to execute /procedurallucky decipher");
-		helper.assertTrue(dispatcher.execute("procedurallucky algorithms", nonOpSource) >= 3,
+		helper.assertTrue(dispatcher.execute("procedurallucky algorithms", nonOpSource) >= 2,
 				"Expected non-OP player to execute /procedurallucky algorithms");
 
 		boolean rejectedGive = false;
@@ -886,11 +898,163 @@ public class ProceduralLuckyBlocksGameTests {
 				0,
 				ProceduralGeneratorSettings.get().toStandaloneConfig(),
 				ProceduralCatalog.forLevel(helper.getLevel()),
-				ProceduralAlgorithm.CLASSIC_V1
+				ProceduralAlgorithm.DEFAULT
 		);
 		String nonOpMsg = ProceduralExecutor.buildClickableSeedMessage(code, recipe, false).getString();
 		helper.assertTrue(nonOpMsg.contains("[Decipher]"), "Expected non-OP chat message to contain [Decipher]");
 		helper.assertFalse(nonOpMsg.contains("[Give Block]"), "Expected non-OP chat message not to contain [Give Block]");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void structureTemplateNeverPlacesJigsawOrUnbreakableBlocks(GameTestHelper helper) {
+		Identifier templateId = Identifier.withDefaultNamespace("village/plains/houses/plains_small_house_1");
+		var templateOpt = helper.getLevel().getStructureTemplateManager().get(templateId);
+		helper.assertTrue(templateOpt.isPresent(), "Expected vanilla village template to exist: " + templateId);
+
+		Vec3i size = templateOpt.get().getSize();
+		BlockPos originAbs = helper.absolutePos(new BlockPos(5, 2, 5));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setPos(originAbs.getX() + 0.5, originAbs.getY() + 0.5, originAbs.getZ() + 0.5);
+		ProceduralContext ctx = new ProceduralContext(
+				helper.getLevel(), originAbs, Blocks.AIR.defaultBlockState(), player, ItemStack.EMPTY,
+				helper.getLevel().getRandom(), 0, 0
+		);
+
+		BlockPos centeredOrigin = originAbs.offset(-size.getX() / 2, 0, -size.getZ() / 2);
+		Map<BlockPos, BlockState> beforeStates = new LinkedHashMap<>();
+		for (int dx = 0; dx < size.getX(); dx++) {
+			for (int dy = 0; dy < size.getY(); dy++) {
+				for (int dz = 0; dz < size.getZ(); dz++) {
+					BlockPos scan = centeredOrigin.offset(dx, dy, dz);
+					beforeStates.put(scan, helper.getLevel().getBlockState(scan));
+				}
+			}
+		}
+
+		new ProceduralStructureEffect(
+				"template", Optional.of(templateId), "shrine",
+				List.of(Blocks.OAK_PLANKS, Blocks.COBBLESTONE), 4, 1.0F, false,
+				ProceduralAnchor.BLOCK, BlockPos.ZERO
+		).execute(ctx);
+
+		int placedSolidCount = 0;
+		for (Map.Entry<BlockPos, BlockState> entry : beforeStates.entrySet()) {
+			BlockPos scan = entry.getKey();
+			BlockState state = helper.getLevel().getBlockState(scan);
+			if (state.equals(entry.getValue()) || state.isAir()) {
+				continue;
+			}
+			placedSolidCount++;
+			helper.assertFalse(
+					state.is(Blocks.JIGSAW)
+							|| state.is(Blocks.STRUCTURE_BLOCK)
+							|| state.is(Blocks.STRUCTURE_VOID)
+							|| state.is(Blocks.BARRIER)
+							|| state.is(Blocks.LIGHT)
+							|| state.getBlock().defaultDestroyTime() < 0.0F,
+					"Template placed forbidden/unbreakable block " + state + " at " + scan
+			);
+		}
+		helper.assertTrue(placedSolidCount > 10, "Expected template to place structural blocks, found only " + placedSolidCount);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void blockAndLuckInfusionRecipesWorkDataDriven(GameTestHelper helper) {
+		var recipeAccess = helper.getLevel().recipeAccess();
+
+		// 1. Verify bundled block crafting recipe works data-driven
+		var blockRecipeKey = ResourceKey.create(Registries.RECIPE, ProceduralLuckyBlocks.id("chaos_lucky_block"));
+		helper.assertTrue(recipeAccess.byKey(blockRecipeKey).isPresent(), "Expected chaos_lucky_block recipe to load");
+		CraftingInput blockInput = CraftingInput.of(3, 3, List.of(
+				new ItemStack(Items.AMETHYST_SHARD), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.AMETHYST_SHARD),
+				new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DROPPER), new ItemStack(Items.GOLD_INGOT),
+				new ItemStack(Items.AMETHYST_SHARD), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.AMETHYST_SHARD)
+		));
+		Optional<RecipeHolder<CraftingRecipe>> blockMatch = recipeAccess.getRecipeFor(RecipeType.CRAFTING, blockInput, helper.getLevel());
+		helper.assertTrue(blockMatch.isPresent(), "Expected shaped chaos_lucky_block recipe to match crafting grid");
+		ItemStack craftedBlock = blockMatch.get().value().assemble(blockInput);
+		helper.assertTrue(craftedBlock.is(ModChaosBlocks.CHAOS_LUCKY_BLOCK.asItem()),
+				"Expected shaped recipe result to be procedural_lucky_blocks:chaos_lucky_block");
+
+		// 2. Verify bundled luck_infusion recipe works via JSON datapack
+		var infusionKey = ResourceKey.create(Registries.RECIPE, ProceduralLuckyBlocks.id("chaos_lucky_block_luck_infusion"));
+		Optional<RecipeHolder<?>> infusionHolder = recipeAccess.byKey(infusionKey);
+		helper.assertTrue(infusionHolder.isPresent() && infusionHolder.get().value() instanceof LuckInfusionRecipe,
+				"Expected chaos_lucky_block_luck_infusion recipe to load as LuckInfusionRecipe");
+
+		Identifier customAlgId = Identifier.fromNamespaceAndPath("custom_pack", "my_gen");
+		ItemStack baseSeeded = ChaosLuckyBlockItem.createSeededStack(
+				ChaosBlockData.ofLuck(0).withAlgorithm(Optional.of(customAlgId)),
+				"#CAFEBABE1234:L0:C3:Acustom_pack@my_gen",
+				1
+		);
+
+		// +20 from diamond, preserves algorithm & updates seed
+		CraftingInput diamondGrid = paddedCraftingInput(baseSeeded.copy(), new ItemStack(Items.DIAMOND));
+		ItemStack infusedDiamond = recipeAccess.getRecipeFor(RecipeType.CRAFTING, diamondGrid, helper.getLevel())
+				.orElseThrow().value().assemble(diamondGrid);
+		ChaosBlockData diamondData = infusedDiamond.get(ModChaosComponents.CHAOS_DATA);
+		helper.assertTrue(diamondData != null && diamondData.luck() == 20, "Expected diamond infusion to yield +20 luck");
+		helper.assertTrue(Optional.of(customAlgId).equals(diamondData.algorithm()), "Expected infusion to preserve algorithm");
+		String updatedSeed = infusedDiamond.get(ModChaosComponents.CHAOS_SEED);
+		helper.assertTrue(updatedSeed != null && updatedSeed.contains(":L+20") && updatedSeed.contains(":Acustom_pack@my_gen"),
+				"Expected chaos_seed to update luck to :L+20 while preserving algorithm, got: " + updatedSeed);
+
+		// Multi-catalyst +35 (diamond + emerald) and cursed -40 (wither_rose)
+		CraftingInput comboGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(0, 1), new ItemStack(Items.DIAMOND), new ItemStack(Items.EMERALD));
+		ItemStack infusedCombo = recipeAccess.getRecipeFor(RecipeType.CRAFTING, comboGrid, helper.getLevel())
+				.orElseThrow().value().assemble(comboGrid);
+		helper.assertTrue(infusedCombo.get(ModChaosComponents.CHAOS_DATA).luck() == 35, "Expected diamond + emerald = +35");
+
+		CraftingInput cursedGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(0, 1), new ItemStack(Items.WITHER_ROSE));
+		ItemStack infusedCursed = recipeAccess.getRecipeFor(RecipeType.CRAFTING, cursedGrid, helper.getLevel())
+				.orElseThrow().value().assemble(cursedGrid);
+		helper.assertTrue(infusedCursed.get(ModChaosComponents.CHAOS_DATA).luck() == -40, "Expected wither_rose = -40");
+
+		// Clamping at +100 and no-op / unknown catalyst rejection
+		CraftingInput clampGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(80, 1), new ItemStack(Items.DIAMOND), new ItemStack(Items.DIAMOND));
+		ItemStack clamped = recipeAccess.getRecipeFor(RecipeType.CRAFTING, clampGrid, helper.getLevel())
+				.orElseThrow().value().assemble(clampGrid);
+		helper.assertTrue(clamped.get(ModChaosComponents.CHAOS_DATA).luck() == 100, "Expected luck to clamp at +100");
+
+		CraftingInput cappedGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(100, 1), new ItemStack(Items.DIAMOND));
+		helper.assertTrue(recipeAccess.getRecipeFor(RecipeType.CRAFTING, cappedGrid, helper.getLevel()).isEmpty(),
+				"Expected infusion already at +100 not to match");
+
+		CraftingInput unknownGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(0, 1), new ItemStack(Items.DIRT));
+		helper.assertTrue(recipeAccess.getRecipeFor(RecipeType.CRAFTING, unknownGrid, helper.getLevel()).isEmpty(),
+				"Expected unconfigured item (dirt) not to match luck infusion");
+
+		// 3. Verify custom tag_luck & custom max_luck work with empty item_luck (zero hardcoded items)
+		LuckInfusionRecipe tagOnlyRecipe = new LuckInfusionRecipe(
+				LuckInfusionRecipe.DEFAULT_BASE_ITEM,
+				-50,
+				50,
+				Map.of(),
+				Map.of(ItemTags.PLANKS, 12)
+		);
+		CraftingInput planksGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(0, 1), new ItemStack(Items.OAK_PLANKS));
+		helper.assertTrue(tagOnlyRecipe.matches(planksGrid, helper.getLevel()), "Expected tag_luck #minecraft:planks to match oak planks");
+		helper.assertTrue(tagOnlyRecipe.assemble(planksGrid).get(ModChaosComponents.CHAOS_DATA).luck() == 12,
+				"Expected custom tag_luck infusion to apply +12");
+
+		CraftingInput planksCapGrid = paddedCraftingInput(ChaosLuckyBlockItem.createStack(45, 1), new ItemStack(Items.OAK_PLANKS));
+		helper.assertTrue(tagOnlyRecipe.assemble(planksCapGrid).get(ModChaosComponents.CHAOS_DATA).luck() == 50,
+				"Expected custom max_luck = 50 clamp");
+
+		helper.assertFalse(tagOnlyRecipe.matches(diamondGrid, helper.getLevel()),
+				"Expected empty item_luck map not to fall back to hardcoded vanilla items");
+
+		helper.succeed();
+	}
+
+	private static CraftingInput paddedCraftingInput(ItemStack... items) {
+		List<ItemStack> grid = new ArrayList<>(9);
+		for (int i = 0; i < 9; i++) {
+			grid.add(i < items.length ? items[i] : ItemStack.EMPTY);
+		}
+		return CraftingInput.of(3, 3, grid);
 	}
 }

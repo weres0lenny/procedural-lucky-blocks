@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -77,10 +76,6 @@ public record MobTotemEffect(
 				continue;
 			}
 			entity.setPos(targetPos.getX() + 0.5, targetPos.getY() + i * 0.9, targetPos.getZ() + 0.5);
-			if (i == count - 1 && totemTitle.isPresent() && !totemTitle.get().isBlank()) {
-				entity.setCustomName(Component.literal(totemTitle.get()));
-				entity.setCustomNameVisible(true);
-			}
 			if (entity instanceof LivingEntity living) {
 				configureLivingLayer(living, i);
 			}

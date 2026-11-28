@@ -54,12 +54,21 @@ public final class ModChaosRegistries {
 
 	public static ProceduralAlgorithm resolve(@Nullable MinecraftServer server, Identifier algorithmId) {
 		Identifier target = algorithmId != null ? algorithmId : ProceduralAlgorithm.DEFAULT_ID;
+		if (ProceduralAlgorithm.isLegacyBuiltinId(target)) {
+			target = ProceduralAlgorithm.DEFAULT_ID;
+		}
 		if (server != null) {
 			var lookupOpt = server.reloadableRegistries().lookup().lookup(GENERATOR_KEY);
 			if (lookupOpt.isPresent()) {
 				var entry = lookupOpt.get().get(ResourceKey.create(GENERATOR_KEY, target));
 				if (entry.isPresent()) {
 					return entry.get().value();
+				}
+				if (!ProceduralAlgorithm.DEFAULT_ID.equals(target)) {
+					var fallback = lookupOpt.get().get(ResourceKey.create(GENERATOR_KEY, ProceduralAlgorithm.DEFAULT_ID));
+					if (fallback.isPresent()) {
+						return fallback.get().value();
+					}
 				}
 			}
 		}
@@ -96,20 +105,12 @@ public final class ModChaosRegistries {
 			);
 		}
 		if (raw.isEmpty()) {
-			raw.put(ProceduralAlgorithm.CLASSIC_ID, ProceduralAlgorithm.CLASSIC_V1);
-			raw.put(ProceduralAlgorithm.EXPANDED_ID, ProceduralAlgorithm.EXPANDED_V2);
-			raw.put(ProceduralAlgorithm.VANILLA_V3_ID, ProceduralAlgorithm.VANILLA_V3);
+			raw.put(ProceduralAlgorithm.DEFAULT_ID, ProceduralAlgorithm.DEFAULT);
 		}
 
 		Map<Identifier, ProceduralAlgorithm> ordered = new LinkedHashMap<>();
-		if (raw.containsKey(ProceduralAlgorithm.CLASSIC_ID)) {
-			ordered.put(ProceduralAlgorithm.CLASSIC_ID, raw.get(ProceduralAlgorithm.CLASSIC_ID));
-		}
-		if (raw.containsKey(ProceduralAlgorithm.EXPANDED_ID)) {
-			ordered.put(ProceduralAlgorithm.EXPANDED_ID, raw.get(ProceduralAlgorithm.EXPANDED_ID));
-		}
-		if (raw.containsKey(ProceduralAlgorithm.VANILLA_V3_ID)) {
-			ordered.put(ProceduralAlgorithm.VANILLA_V3_ID, raw.get(ProceduralAlgorithm.VANILLA_V3_ID));
+		if (raw.containsKey(ProceduralAlgorithm.DEFAULT_ID)) {
+			ordered.put(ProceduralAlgorithm.DEFAULT_ID, raw.get(ProceduralAlgorithm.DEFAULT_ID));
 		}
 
 		List<Identifier> remaining = new ArrayList<>();

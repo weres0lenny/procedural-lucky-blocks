@@ -9,6 +9,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.proceduralluckyblocks.ProceduralLuckyBlocks;
 import com.proceduralluckyblocks.engine.CatalogFilters;
 import com.proceduralluckyblocks.engine.CustomArchetype;
 import com.proceduralluckyblocks.engine.CustomContentSnapshot;
@@ -21,6 +22,7 @@ import com.proceduralluckyblocks.engine.ProceduralPlanner;
 import com.proceduralluckyblocks.engine.ProceduralRecipe;
 import com.proceduralluckyblocks.engine.RollCode;
 import com.proceduralluckyblocks.engine.SeedDecipherer;
+import com.proceduralluckyblocks.recipe.LuckInfusionData;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
@@ -36,6 +38,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import org.junit.jupiter.api.Test;
 
 class ProceduralEngineTest {
@@ -83,55 +86,74 @@ class ProceduralEngineTest {
 
 	@Test
 	void builtInGeneratorJsonFilesMatchJavaDefaultsAndRoundTrip() throws Exception {
-		ProceduralAlgorithm decodedClassic = loadBundledAlgorithmJson("classic");
-		ProceduralAlgorithm decodedExpanded = loadBundledAlgorithmJson("expanded");
-		ProceduralAlgorithm decodedVanillaV3 = loadBundledAlgorithmJson("vanilla_v3");
+		ProceduralAlgorithm decodedDefault = loadBundledAlgorithmJson("default");
 
-		assertEquals(ProceduralAlgorithm.CLASSIC_V1, decodedClassic);
-		assertEquals(ProceduralAlgorithm.EXPANDED_V2, decodedExpanded);
-		assertEquals(ProceduralAlgorithm.VANILLA_V3, decodedVanillaV3);
+		assertEquals(ProceduralAlgorithm.DEFAULT, decodedDefault);
 
-		JsonElement reencodedClassic = ProceduralAlgorithm.CODEC.encodeStart(JsonOps.INSTANCE, decodedClassic)
+		JsonElement reencodedDefault = ProceduralAlgorithm.CODEC.encodeStart(JsonOps.INSTANCE, decodedDefault)
 				.getOrThrow(AssertionError::new);
-		ProceduralAlgorithm roundTrippedClassic = ProceduralAlgorithm.CODEC.parse(JsonOps.INSTANCE, reencodedClassic)
+		ProceduralAlgorithm roundTrippedDefault = ProceduralAlgorithm.CODEC.parse(JsonOps.INSTANCE, reencodedDefault)
 				.getOrThrow(AssertionError::new);
-		assertEquals(decodedClassic, roundTrippedClassic);
-
-		JsonElement reencodedV3 = ProceduralAlgorithm.CODEC.encodeStart(JsonOps.INSTANCE, decodedVanillaV3)
-				.getOrThrow(AssertionError::new);
-		ProceduralAlgorithm roundTrippedV3 = ProceduralAlgorithm.CODEC.parse(JsonOps.INSTANCE, reencodedV3)
-				.getOrThrow(AssertionError::new);
-		assertEquals(decodedVanillaV3, roundTrippedV3);
+		assertEquals(decodedDefault, roundTrippedDefault);
 	}
 
 	@Test
-	void vanillaV3AlgorithmUsesExtendedThemeAndPureVanillaArchetypesOnly() {
-		ProceduralAlgorithm.StageRules v3StageRules = ProceduralAlgorithm.VANILLA_V3.stageRules();
-		int traderWeight = v3StageRules.archetypes().stream()
+	void defaultAlgorithmUsesExtendedVanillaSynthesisAndMigratesLegacyIds() {
+		ProceduralGeneratorSettings defaultSettings = new ProceduralGeneratorSettings();
+		assertEquals(ProceduralAlgorithm.DEFAULT_ID, ProceduralConfig.DEFAULT.algorithmId());
+		assertEquals(ProceduralAlgorithm.DEFAULT_ID, defaultSettings.algorithmId());
+		assertEquals(45, ProceduralConfig.DEFAULT.personalityBiasPercent());
+		assertEquals(45, defaultSettings.personalityBiasPercent);
+
+		for (String legacyPath : List.of("classic", "expanded", "vanilla_v3")) {
+			Identifier legacyId = Identifier.fromNamespaceAndPath("procedural_lucky_blocks", legacyPath);
+			assertTrue(ProceduralAlgorithm.isLegacyBuiltinId(legacyId), "Expected legacy id match: " + legacyId);
+			ProceduralGeneratorSettings legacySettings = new ProceduralGeneratorSettings();
+			legacySettings.algorithm = legacyId.toString();
+			legacySettings.sanitize();
+			assertEquals(ProceduralAlgorithm.DEFAULT_ID, legacySettings.algorithmId(),
+					"Expected legacy algorithm " + legacyPath + " to migrate cleanly to default");
+		}
+		assertFalse(ProceduralAlgorithm.isLegacyBuiltinId(ProceduralAlgorithm.DEFAULT_ID));
+
+		ProceduralAlgorithm.StageRules defaultStageRules = ProceduralAlgorithm.DEFAULT.stageRules();
+		int traderWeight = defaultStageRules.archetypes().stream()
 				.filter(a -> "custom_trader".equals(a.id()))
 				.findFirst()
 				.orElseThrow()
 				.weight();
-		int otherV3MinWeight = v3StageRules.archetypes().stream()
+		int otherMinWeight = defaultStageRules.archetypes().stream()
 				.filter(a -> List.of("component_relic", "redstone_contraption", "vanilla_stash", "vanilla_spectacle").contains(a.id()))
 				.mapToInt(ProceduralAlgorithm.ArchetypeEntry::weight)
 				.min()
 				.orElseThrow();
-		assertEquals(1, traderWeight, "Expected custom_trader weight to stay low (1)");
-		assertTrue(traderWeight < otherV3MinWeight, "Expected custom_trader weight to be lower than other v3 archetypes");
+		assertEquals(3, traderWeight, "Expected custom_trader weight to stay low (3)");
+		assertTrue(traderWeight < otherMinWeight, "Expected custom_trader weight to be lower than showcase archetypes");
+
+		ProceduralAlgorithm.ArchetypeEntry gravityEntry = defaultStageRules.archetypes().stream()
+				.filter(a -> "gravity_well".equals(a.id())).findFirst().orElseThrow();
+		assertEquals(1, gravityEntry.effectiveWeight(0));
+		assertEquals(5, gravityEntry.effectiveWeight(-50));
+		assertEquals(0, gravityEntry.effectiveWeight(50));
 
 		ProceduralCatalog.Snapshot catalog = sampleCatalog();
-		ProceduralConfig v3Chaos5 = new ProceduralConfig(
+		ProceduralConfig chaos5 = new ProceduralConfig(
 				5, 3, 5, List.of(), true, false, true, Optional.empty(), false,
-				1.0, -1, true, "random", 45, true, ProceduralAlgorithm.VANILLA_V3_ID
-		);
-		ProceduralConfig v3Default = new ProceduralConfig(
-				3, 1, 3, List.of(), true, false, true, Optional.empty(), false,
-				1.0, -1, true, "random", 45, true, ProceduralAlgorithm.VANILLA_V3_ID
+				1.0, -1, true, "random", 45, true, ProceduralAlgorithm.DEFAULT_ID
 		);
 
 		EnumSet<ProceduralRecipe.StageCategory> seenCategories = EnumSet.noneOf(ProceduralRecipe.StageCategory.class);
 		EnumSet<ProceduralRecipe.TwistType> seenTwists = EnumSet.noneOf(ProceduralRecipe.TwistType.class);
+		EnumSet<ProceduralRecipe.TwistType> forbiddenScriptedTwists = EnumSet.of(
+				ProceduralRecipe.TwistType.FAKEOUT_BAIT,
+				ProceduralRecipe.TwistType.PINATA_CURSE,
+				ProceduralRecipe.TwistType.MIDAS_AFTERSHOCK,
+				ProceduralRecipe.TwistType.SKY_SHIFT,
+				ProceduralRecipe.TwistType.SURPRISE_REVERSE,
+				ProceduralRecipe.TwistType.ECHO_ESCALATION,
+				ProceduralRecipe.TwistType.CHAOS_ARENA_RING,
+				ProceduralRecipe.TwistType.VORTEX_CONVERGENCE
+		);
 		Set<String> seenColors = new HashSet<>();
 		Set<String> seenAttrs = new HashSet<>();
 		Set<String> seenFireworks = new HashSet<>();
@@ -142,14 +164,18 @@ class ProceduralEngineTest {
 		boolean sawContraption = false;
 		boolean sawStash = false;
 		boolean sawSpectacle = false;
+		boolean sawStackedTwists = false;
 
-		for (int i = 0; i < 320; i++) {
-			ProceduralRecipe recipe = ProceduralPlanner.plan(i * 104729L, 0, v3Chaos5, catalog);
-			assertEquals(ProceduralAlgorithm.VANILLA_V3_ID, recipe.algorithmId());
+		for (int i = 0; i < 360; i++) {
+			ProceduralRecipe recipe = ProceduralPlanner.plan(i * 104729L, 0, chaos5, catalog);
+			assertEquals(ProceduralAlgorithm.DEFAULT_ID, recipe.algorithmId());
 			seenColors.add(recipe.theme().primaryColor());
 			seenAttrs.add(recipe.theme().themeAttribute());
 			seenFireworks.add(recipe.theme().fireworkShape());
 			seenSongs.add(recipe.theme().jukeboxSong());
+			if (recipe.twists().size() >= 2) {
+				sawStackedTwists = true;
+			}
 
 			for (ProceduralRecipe.StageSpec stage : recipe.stages()) {
 				seenCategories.add(stage.category());
@@ -173,37 +199,126 @@ class ProceduralEngineTest {
 			}
 			for (ProceduralRecipe.TwistSpec twist : recipe.twists()) {
 				seenTwists.add(twist.type());
+				assertFalse(forbiddenScriptedTwists.contains(twist.type()),
+						"Unexpected scripted v2 twist in default generator: " + twist.type());
 			}
 		}
 
 		assertTrue(sawRelic && sawTrader && sawContraption && sawStash && sawSpectacle,
-				"Expected all 5 pure-vanilla v3 stage archetypes to appear");
+				"Expected all 5 showcase vanilla stage archetypes to appear");
+		assertTrue(sawStackedTwists, "Expected up to 2 stacked vanilla twists at chaos 5");
 		assertFalse(seenCategories.contains(ProceduralRecipe.StageCategory.CHALLENGES));
 		assertFalse(seenCategories.contains(ProceduralRecipe.StageCategory.ANOMALIES));
-		assertEquals(10, seenCategories.size(), "Expected all 10 classic categories in v3");
+		assertEquals(10, seenCategories.size(), "Expected all 10 organic categories in default generator");
 		assertTrue(seenTwists.containsAll(List.of(
 				ProceduralRecipe.TwistType.FIREWORK_FINALE,
 				ProceduralRecipe.TwistType.POTION_SHOWER,
 				ProceduralRecipe.TwistType.DYED_BUNDLE_GIFT,
 				ProceduralRecipe.TwistType.JUKEBOX_ENCORE
-		)), "Expected all 4 new pure-vanilla twists to appear");
+		)), "Expected all 4 pure-vanilla finale twists to appear");
 		assertTrue(seenColors.size() >= 8 && seenAttrs.size() >= 6 && seenFireworks.size() >= 4 && seenSongs.size() >= 3,
 				"Expected extended ThemeVariables DNA to vary richly");
 
-		for (int i = 0; i < 40; i++) {
-			long seed = 9000L + i * 37L;
-			ProceduralRecipe lucky = ProceduralPlanner.plan(seed, 80, v3Default, catalog);
-			ProceduralRecipe unlucky = ProceduralPlanner.plan(seed, -80, v3Default, catalog);
+		int treasurePicksHighLuck = 0;
+		int treasurePicksLowLuck = 0;
+		for (int i = 0; i < 100; i++) {
+			long seed = 5000L + i * 31L;
+			ProceduralRecipe lucky = ProceduralPlanner.plan(seed, 80, ProceduralConfig.DEFAULT, catalog);
+			ProceduralRecipe neutral = ProceduralPlanner.plan(seed, 0, ProceduralConfig.DEFAULT, catalog);
+			ProceduralRecipe unlucky = ProceduralPlanner.plan(seed, -80, ProceduralConfig.DEFAULT, catalog);
+			if (catalog.treasureItems().contains(lucky.theme().primaryItem())) {
+				treasurePicksHighLuck++;
+			}
+			if (catalog.treasureItems().contains(unlucky.theme().primaryItem())) {
+				treasurePicksLowLuck++;
+			}
 			assertNotEquals(lucky.summary(), unlucky.summary());
+			assertNotEquals(lucky.summary(), neutral.summary());
+		}
+		assertTrue(treasurePicksHighLuck > treasurePicksLowLuck,
+				"Expected high luck to pick treasure items more often (" + treasurePicksHighLuck + " vs " + treasurePicksLowLuck + ")");
+	}
+
+	@Test
+	void fallDamageAndTeleportationAreBiasedTowardLowLuckAndSkyDropIsRemoved() {
+		ProceduralCatalog.Snapshot catalog = sampleCatalog();
+		ProceduralConfig highChaos = new ProceduralConfig(
+				5, 4, 5, List.of(), true, false, true, Optional.empty(), false,
+				1.0, 100, true, "random", 45, true, ProceduralAlgorithm.DEFAULT_ID
+		);
+		Identifier levitation = id("levitation");
+
+		int highGravityCount = 0;
+		int highSwapCount = 0;
+		for (int i = 0; i < 500; i++) {
+			ProceduralRecipe r = ProceduralPlanner.plan(70_000L + i * 4099L, 50, highChaos, catalog);
+			assertNotEquals(levitation, r.theme().mobEffect(), "Levitation must never be rolled at positive luck");
+			assertNotEquals(levitation, r.theme().secondaryMobEffect(), "Secondary effect must not be levitation at positive luck");
+			for (ProceduralRecipe.StageSpec stage : r.stages()) {
+				if (stage instanceof ProceduralRecipe.GravityWellStage) {
+					highGravityCount++;
+				} else if (stage instanceof ProceduralRecipe.PositionSwapStage) {
+					highSwapCount++;
+				} else if (stage instanceof ProceduralRecipe.LingeringZoneStage lz) {
+					assertFalse(lz.effects().contains(levitation), "LingeringZone must not roll levitation at positive luck");
+				} else if (stage instanceof ProceduralRecipe.ProjectileBarrageStage pb) {
+					assertNotEquals("shulker_bullet", pb.projectileKind(), "Shulker bullets must not fire at luck > -25");
+				}
+			}
+			for (ProceduralRecipe.TwistSpec twist : r.twists()) {
+				assertNotEquals(ProceduralRecipe.TwistType.SWIRL_FINALE, twist.type(), "swirl_finale disabled at high luck");
+				assertNotEquals(ProceduralRecipe.TwistType.BOUNCY_REALITY, twist.type(), "bouncy_reality disabled at high luck");
+			}
+		}
+		assertEquals(0, highGravityCount, "Expected zero gravity_well stages at luck +50");
+		assertEquals(0, highSwapCount, "Expected zero position_swap stages at luck +50");
+
+		int neutralGravityCount = 0;
+		int neutralSwapCount = 0;
+		for (int i = 0; i < 600; i++) {
+			ProceduralRecipe r = ProceduralPlanner.plan(80_000L + i * 5003L, 0, highChaos, catalog);
+			for (ProceduralRecipe.StageSpec stage : r.stages()) {
+				if (stage instanceof ProceduralRecipe.GravityWellStage gw) {
+					neutralGravityCount++;
+					assertNotEquals("anti_gravity", gw.mode(), "anti_gravity must not roll at luck > -20");
+				} else if (stage instanceof ProceduralRecipe.PositionSwapStage ps) {
+					neutralSwapCount++;
+					assertNotEquals("sky_drop", ps.mode(), "sky_drop must be removed");
+					assertFalse(ps.placeSlimePad(), "Pre-made slime pad must never be placed");
+				} else if (stage instanceof ProceduralRecipe.ProjectileBarrageStage pb) {
+					assertNotEquals("shulker_bullet", pb.projectileKind(), "Shulker bullets must not fire at neutral luck");
+				}
+			}
 		}
 
-		SeedDecipherer.DecipheredReport v3Report = SeedDecipherer.decipher(
-				RollCode.parse("#CAFEBABE:L+40:C3:Avanilla_v3").orElseThrow(),
-				0, ProceduralConfig.DEFAULT, catalog, "Unit Test Catalog"
-		);
-		assertTrue(v3Report.plainText().contains("Extras:"));
-		assertTrue(v3Report.plainText().contains("Generator: Vanilla Alchemy (v3)"));
-		assertFalse(v3Report.plainText().contains("Vanilla DNA:"));
+		int lowGravityCount = 0;
+		int lowAntiGravityCount = 0;
+		int lowSwapCount = 0;
+		int lowShulkerBullets = 0;
+		for (int i = 0; i < 600; i++) {
+			ProceduralRecipe r = ProceduralPlanner.plan(90_000L + i * 6007L, -50, highChaos, catalog);
+			for (ProceduralRecipe.StageSpec stage : r.stages()) {
+				if (stage instanceof ProceduralRecipe.GravityWellStage gw) {
+					lowGravityCount++;
+					if ("anti_gravity".equals(gw.mode())) {
+						lowAntiGravityCount++;
+					}
+				} else if (stage instanceof ProceduralRecipe.PositionSwapStage ps) {
+					lowSwapCount++;
+					assertNotEquals("sky_drop", ps.mode(), "sky_drop must be removed even at low luck");
+					assertFalse(ps.placeSlimePad(), "Pre-made slime pad must never be placed");
+				} else if (stage instanceof ProceduralRecipe.ProjectileBarrageStage pb) {
+					if ("shulker_bullet".equals(pb.projectileKind())) {
+						lowShulkerBullets++;
+					}
+				}
+			}
+		}
+		assertTrue(lowGravityCount > neutralGravityCount && lowAntiGravityCount > 0,
+				"Expected gravity_well to be much more common at low luck (" + lowGravityCount + " vs " + neutralGravityCount + ")");
+		assertTrue(lowSwapCount > neutralSwapCount,
+				"Expected position_swap to be more common at low luck (" + lowSwapCount + " vs " + neutralSwapCount + ")");
+		assertTrue(lowShulkerBullets > 0, "Expected occasional shulker_bullet at luck <= -25");
 	}
 
 	@Test
@@ -221,129 +336,6 @@ class ProceduralEngineTest {
 			summaries.add(recipe.title() + "::" + recipe.summary());
 		}
 		assertTrue(summaries.size() >= 55, "Expected nearly all 60 seeds to synthesize distinct outcomes, got " + summaries.size());
-	}
-
-	@Test
-	void defaultAlgorithmIsClassicV1AndProducesOriginalArchetypesAndTwists() {
-		assertEquals(ProceduralAlgorithm.CLASSIC_ID, ProceduralConfig.DEFAULT.algorithmId());
-		assertEquals(ProceduralAlgorithm.CLASSIC_ID, new ProceduralGeneratorSettings().algorithmId());
-
-		ProceduralCatalog.Snapshot catalog = sampleCatalog();
-		ProceduralConfig classicChaos5 = new ProceduralConfig(5, 3, 5, List.of(), true, false, true, Optional.empty(), false);
-
-		EnumSet<ProceduralRecipe.StageCategory> seenCategories = EnumSet.noneOf(ProceduralRecipe.StageCategory.class);
-		EnumSet<ProceduralRecipe.TwistType> seenTwists = EnumSet.noneOf(ProceduralRecipe.TwistType.class);
-
-		EnumSet<ProceduralRecipe.StageCategory> expectedClassicCategories = EnumSet.of(
-				ProceduralRecipe.StageCategory.STRUCTURES,
-				ProceduralRecipe.StageCategory.BLOCKS,
-				ProceduralRecipe.StageCategory.ENTITIES,
-				ProceduralRecipe.StageCategory.ITEMS,
-				ProceduralRecipe.StageCategory.ATTRIBUTES,
-				ProceduralRecipe.StageCategory.EFFECTS,
-				ProceduralRecipe.StageCategory.PHYSICS,
-				ProceduralRecipe.StageCategory.WEATHER,
-				ProceduralRecipe.StageCategory.CHAIN,
-				ProceduralRecipe.StageCategory.TRICKS
-		);
-		EnumSet<ProceduralRecipe.TwistType> expectedClassicTwists = EnumSet.of(
-				ProceduralRecipe.TwistType.ECHO_MUTATION,
-				ProceduralRecipe.TwistType.FAKEOUT_PAUSE,
-				ProceduralRecipe.TwistType.PINATA_GUARDIAN,
-				ProceduralRecipe.TwistType.ARENA_FLOOR,
-				ProceduralRecipe.TwistType.SWIRL_FINALE,
-				ProceduralRecipe.TwistType.LUCKY_CASCADE
-		);
-
-		for (int i = 0; i < 320; i++) {
-			ProceduralRecipe recipe = ProceduralPlanner.plan(i * 104729L, 0, classicChaos5, catalog);
-			assertEquals(ProceduralAlgorithm.CLASSIC_ID, recipe.algorithmId());
-			assertEquals(ProceduralRecipe.PaletteStrategy.UNIFIED, recipe.paletteStrategy());
-			assertTrue(recipe.twists().size() <= 1, "Classic v1 must roll at most 1 twist");
-			for (ProceduralRecipe.StageSpec stage : recipe.stages()) {
-				seenCategories.add(stage.category());
-				assertTrue(expectedClassicCategories.contains(stage.category()),
-						"Unexpected category in classic v1: " + stage.category());
-			}
-			for (ProceduralRecipe.TwistSpec twist : recipe.twists()) {
-				seenTwists.add(twist.type());
-				assertTrue(expectedClassicTwists.contains(twist.type()),
-						"Unexpected twist in classic v1: " + twist.type());
-			}
-		}
-
-		assertEquals(expectedClassicCategories, seenCategories);
-		assertEquals(expectedClassicTwists, seenTwists);
-	}
-
-	@Test
-	void expandedAlgorithmCoversAllTwelveCategoriesAndMutatorsAndDivergesByLuck() {
-		ProceduralCatalog.Snapshot catalog = sampleCatalog();
-		ProceduralConfig expandedChaos5 = new ProceduralConfig(
-				5, 3, 5, List.of(), true, false, true, Optional.empty(), false,
-				1.0, -1, true, "random", 60, true, ProceduralAlgorithm.EXPANDED_ID
-		);
-		ProceduralConfig expandedDefault = new ProceduralConfig(
-				3, 1, 3, List.of(), true, false, true, Optional.empty(), false,
-				1.0, -1, true, "random", 60, true, ProceduralAlgorithm.EXPANDED_ID
-		);
-
-		EnumSet<ProceduralRecipe.StageCategory> seenCategories = EnumSet.noneOf(ProceduralRecipe.StageCategory.class);
-		EnumSet<ProceduralRecipe.TwistType> seenTwists = EnumSet.noneOf(ProceduralRecipe.TwistType.class);
-		EnumSet<ProceduralRecipe.TwistType> expectedV2Mutators = EnumSet.of(
-				ProceduralRecipe.TwistType.DOUBLE_VISION,
-				ProceduralRecipe.TwistType.FAKEOUT_BAIT,
-				ProceduralRecipe.TwistType.ECHO_ESCALATION,
-				ProceduralRecipe.TwistType.PINATA_CURSE,
-				ProceduralRecipe.TwistType.MIDAS_AFTERSHOCK,
-				ProceduralRecipe.TwistType.BOUNCY_REALITY,
-				ProceduralRecipe.TwistType.SKY_SHIFT,
-				ProceduralRecipe.TwistType.SOUND_CARNIVAL,
-				ProceduralRecipe.TwistType.CHAIN_MYSTERY_BLOCK,
-				ProceduralRecipe.TwistType.CHAOS_ARENA_RING,
-				ProceduralRecipe.TwistType.VORTEX_CONVERGENCE,
-				ProceduralRecipe.TwistType.SURPRISE_REVERSE
-		);
-
-		boolean sawStackedTwists = false;
-		for (int i = 0; i < 320; i++) {
-			ProceduralRecipe recipe = ProceduralPlanner.plan(i * 104729L, 0, expandedChaos5, catalog);
-			assertEquals(ProceduralAlgorithm.EXPANDED_ID, recipe.algorithmId());
-			if (recipe.twists().size() == 2) {
-				sawStackedTwists = true;
-			}
-			for (ProceduralRecipe.StageSpec stage : recipe.stages()) {
-				seenCategories.add(stage.category());
-			}
-			for (ProceduralRecipe.TwistSpec twist : recipe.twists()) {
-				seenTwists.add(twist.type());
-			}
-		}
-
-		assertTrue(sawStackedTwists, "Expected expanded v2 at chaos 5 to roll stacked 2-mutator recipes");
-		assertEquals(EnumSet.allOf(ProceduralRecipe.StageCategory.class), seenCategories,
-				"Expected all 12 stage categories to appear across 320 seeds");
-		assertEquals(expectedV2Mutators, seenTwists,
-				"Expected all 12 expanded mutators to appear across 320 seeds");
-
-		int treasurePicksHighLuck = 0;
-		int treasurePicksLowLuck = 0;
-		for (int i = 0; i < 100; i++) {
-			long seed = 5000L + i * 31L;
-			ProceduralRecipe lucky = ProceduralPlanner.plan(seed, 80, expandedDefault, catalog);
-			ProceduralRecipe neutral = ProceduralPlanner.plan(seed, 0, expandedDefault, catalog);
-			ProceduralRecipe unlucky = ProceduralPlanner.plan(seed, -80, expandedDefault, catalog);
-			if (catalog.treasureItems().contains(lucky.theme().primaryItem())) {
-				treasurePicksHighLuck++;
-			}
-			if (catalog.treasureItems().contains(unlucky.theme().primaryItem())) {
-				treasurePicksLowLuck++;
-			}
-			assertNotEquals(lucky.summary(), unlucky.summary());
-			assertNotEquals(lucky.summary(), neutral.summary());
-		}
-		assertTrue(treasurePicksHighLuck > treasurePicksLowLuck,
-				"Expected high luck to pick treasure items more often (" + treasurePicksHighLuck + " vs " + treasurePicksLowLuck + ")");
 	}
 
 	@Test
@@ -440,7 +432,7 @@ class ProceduralEngineTest {
 		RollCode negativeDec = RollCode.parse("-987654321").orElseThrow();
 		assertEquals(-987654321L, negativeDec.seed());
 
-		RollCode full = RollCode.parse("#A3F91C8B:L+45:C4:S2-5:G0:B1:M1:LI150:T80:Aexpanded").orElseThrow();
+		RollCode full = RollCode.parse("#A3F91C8B:L+45:C4:S2-5:G0:B1:M1:LI150:T80:Acustom_test").orElseThrow();
 		assertEquals(0xA3F91C8BL, full.seed());
 		assertEquals(45, full.luck().orElseThrow());
 		assertEquals(4, full.chaosLevel().orElseThrow());
@@ -451,7 +443,7 @@ class ProceduralEngineTest {
 		assertTrue(full.combatMode().orElseThrow());
 		assertEquals(150, full.luckInfluencePercent().orElseThrow());
 		assertEquals(80, full.twistChancePercent().orElseThrow());
-		assertEquals(ProceduralAlgorithm.EXPANDED_ID, full.algorithm().orElseThrow());
+		assertEquals(ProceduralLuckyBlocks.id("custom_test"), full.algorithm().orElseThrow());
 
 		RollCode reparsed = RollCode.parse("#" + full.format()).orElseThrow();
 		assertEquals(full, reparsed);
@@ -460,10 +452,10 @@ class ProceduralEngineTest {
 		assertEquals(Identifier.fromNamespaceAndPath("my_pack", "sub/algo"), customNs.algorithm().orElseThrow());
 		assertEquals("BEEF:Amy_pack@sub/algo", customNs.format());
 
-		// Default classic algorithm is omitted from formatted codes
-		RollCode classicFromExec = RollCode.fromExecution(0xDEADL, 0, ProceduralConfig.DEFAULT);
-		assertTrue(classicFromExec.algorithm().isEmpty());
-		assertFalse(classicFromExec.format().contains(":A"));
+		// Default algorithm is omitted from formatted codes
+		RollCode defaultFromExec = RollCode.fromExecution(0xDEADL, 0, ProceduralConfig.DEFAULT);
+		assertTrue(defaultFromExec.algorithm().isEmpty());
+		assertFalse(defaultFromExec.format().contains(":A"));
 
 		// Stage span up to 12 parses cleanly, oversized inputs are rejected safely
 		RollCode highStages = RollCode.parse("#CAFEBABE:L0:C5:S4-12").orElseThrow();
@@ -478,26 +470,28 @@ class ProceduralEngineTest {
 	@Test
 	void seedDeciphererExplainsTimelineAndComparesLuck() {
 		ProceduralCatalog.Snapshot catalog = sampleCatalog();
-		RollCode code = RollCode.parse("#DEAD1234BEEF:L+60:C4:Aexpanded").orElseThrow();
+		RollCode code = RollCode.parse("#DEAD1234BEEF:L+60:C4").orElseThrow();
 		SeedDecipherer.DecipheredReport report = SeedDecipherer.decipher(
 				code, 0, ProceduralConfig.DEFAULT, catalog, "Unit Test Catalog"
 		);
 
 		assertTrue(report.plainText().contains(report.recipe().title()));
-		assertTrue(report.plainText().contains("Generator: Expanded Chaos (v2)"));
+		assertTrue(report.plainText().contains("Generator: Procedural Chaos (Default)"));
 		assertTrue(report.plainText().contains("How Luck Affects This Roll"));
 		assertTrue(report.plainText().contains("What Happens"));
 		assertTrue(report.plainText().contains("Right away:") || report.plainText().contains("After "));
 		assertFalse(report.plainText().contains("add_multiplied_base"));
 		assertFalse(report.plainText().contains("t+0t"));
+		assertFalse(report.plainText().contains("trapped chests"));
 
 		SeedDecipherer.DecipheredReport compared = SeedDecipherer.compareAcrossLuck(
 				0xCAFEBABE1234L, ProceduralConfig.DEFAULT, catalog, "Unit Test Catalog"
 		);
-		assertTrue(compared.plainText().contains("Classic Procedural (v1 Default)"));
+		assertTrue(compared.plainText().contains("Procedural Chaos (Default)"));
 		assertTrue(compared.plainText().contains("[Unlucky (-80)]"));
 		assertTrue(compared.plainText().contains("[Neutral (0)]"));
 		assertTrue(compared.plainText().contains("[Lucky (+80)]"));
+		assertFalse(compared.plainText().contains("trapped chests"));
 	}
 
 	@Test
@@ -532,7 +526,7 @@ class ProceduralEngineTest {
 				  "timing": "post",
 				  "griefing": false,
 				  "min_chaos": 1,
-				  "auto_inject_into": ["procedural_lucky_blocks:classic"],
+				  "auto_inject_into": ["procedural_lucky_blocks:default"],
 				  "auto_weight": 5000,
 				  "effects": [
 				    {
@@ -562,11 +556,11 @@ class ProceduralEngineTest {
 
 		ProceduralConfig cfg = new ProceduralConfig(
 				3, 1, 1, List.of("items"), true, false, true, Optional.empty(), false,
-				1.0, 100, true, "random", 0, true, ProceduralAlgorithm.CLASSIC_ID
+				1.0, 100, true, "random", 0, true, ProceduralAlgorithm.DEFAULT_ID
 		);
 		ProceduralCatalog.Snapshot catalog = sampleCatalog();
 		ProceduralRecipe recipe = ProceduralPlanner.plan(
-				777777L, 40, cfg, catalog, ProceduralAlgorithm.CLASSIC_V1, customContent
+				777777L, 40, cfg, catalog, ProceduralAlgorithm.DEFAULT, customContent
 		);
 
 		assertEquals(1, recipe.stages().size());
@@ -602,7 +596,7 @@ class ProceduralEngineTest {
 		assertEquals(ProceduralAlgorithm.DEFAULT_ID, defaults.algorithmId());
 
 		ProceduralGeneratorSettings settings = new ProceduralGeneratorSettings();
-		settings.algorithm = ProceduralAlgorithm.EXPANDED_ID.toString();
+		settings.algorithm = "my_pack:custom_gen";
 		settings.chaosLevel = 5;
 		settings.minStages = 4;
 		settings.maxStages = 10;
@@ -617,7 +611,7 @@ class ProceduralEngineTest {
 		settings.setCategoryEnabled("structures", false);
 
 		ProceduralGeneratorSettings reloaded = ProceduralGeneratorSettings.fromJson(settings.toJson());
-		assertEquals(ProceduralAlgorithm.EXPANDED_ID, reloaded.algorithmId());
+		assertEquals(Identifier.fromNamespaceAndPath("my_pack", "custom_gen"), reloaded.algorithmId());
 		assertEquals(5, reloaded.chaosLevel);
 		assertEquals(4, reloaded.minStages);
 		assertEquals(10, reloaded.maxStages);
@@ -631,7 +625,7 @@ class ProceduralEngineTest {
 		assertFalse(reloaded.isCategoryEnabled("structures"));
 
 		ProceduralConfig merged = reloaded.applyTo(ProceduralConfig.DEFAULT);
-		assertEquals(ProceduralAlgorithm.EXPANDED_ID, merged.algorithmId());
+		assertEquals(Identifier.fromNamespaceAndPath("my_pack", "custom_gen"), merged.algorithmId());
 		assertEquals(5, merged.chaosLevel());
 		assertEquals(0xBEEF42L, merged.fixedSeed().orElseThrow());
 		assertFalse(merged.allowGriefing());
@@ -775,15 +769,15 @@ class ProceduralEngineTest {
 		assertEquals(archetypes.keySet(), seenCustomArchInPure, "Expected all 12 custom archetypes in pure_custom");
 		assertEquals(twists.keySet(), seenCustomTwistInPure, "Expected all 6 custom twists in pure_custom");
 
-		// Verify auto_inject_into into built-in classic generator
-		ProceduralConfig classicCfg = new ProceduralConfig(
+		// Verify auto_inject_into into built-in default generator
+		ProceduralConfig defaultCfg = new ProceduralConfig(
 				5, 4, 6, List.of(), true, false, true, Optional.empty(), false,
-				1.0, 100, true, "random", 0, true, ProceduralAlgorithm.CLASSIC_ID
+				1.0, 100, true, "random", 0, true, ProceduralAlgorithm.DEFAULT_ID
 		);
 		boolean autoInjectedArchSeen = false;
 		boolean autoInjectedTwistSeen = false;
 		for (int i = 0; i < 80; i++) {
-			ProceduralRecipe r = ProceduralPlanner.plan(50_000L + i * 101L, 0, classicCfg, catalog, ProceduralAlgorithm.CLASSIC_V1, customContent);
+			ProceduralRecipe r = ProceduralPlanner.plan(50_000L + i * 101L, 0, defaultCfg, catalog, ProceduralAlgorithm.DEFAULT, customContent);
 			for (ProceduralRecipe.StageSpec stage : r.stages()) {
 				if (stage instanceof ProceduralRecipe.CustomStage cs && "hyper_chaos".equals(cs.archetypeId().getNamespace())) {
 					autoInjectedArchSeen = true;
@@ -795,8 +789,8 @@ class ProceduralEngineTest {
 				}
 			}
 		}
-		assertTrue(autoInjectedArchSeen, "Expected hyper_chaos archetypes to auto-inject into classic generator");
-		assertTrue(autoInjectedTwistSeen, "Expected hyper_chaos twists to auto-inject into classic generator");
+		assertTrue(autoInjectedArchSeen, "Expected hyper_chaos archetypes to auto-inject into default generator");
+		assertTrue(autoInjectedTwistSeen, "Expected hyper_chaos twists to auto-inject into default generator");
 
 		// Verify SeedDecipherer resolves all custom placeholders cleanly
 		SeedDecipherer.DecipheredReport report = SeedDecipherer.decipher(
@@ -813,5 +807,60 @@ class ProceduralEngineTest {
 		assertFalse(plain.contains("{primary_"), "Unresolved placeholder in decipherer output:\n" + plain);
 		assertFalse(plain.contains("{chaos"), "Unresolved chaos placeholder in decipherer output:\n" + plain);
 		assertFalse(plain.contains("{title}"), "Unresolved title placeholder in decipherer output:\n" + plain);
+	}
+
+	@Test
+	void bundledRecipesAreDataDrivenAndRoundTrip() throws Exception {
+		try (InputStream blockStream = ProceduralEngineTest.class.getClassLoader()
+				.getResourceAsStream("data/procedural_lucky_blocks/recipe/chaos_lucky_block.json")) {
+			assertTrue(blockStream != null, "Missing bundled block crafting recipe");
+			JsonObject blockJson = JsonParser.parseReader(new InputStreamReader(blockStream, StandardCharsets.UTF_8)).getAsJsonObject();
+			assertEquals("minecraft:crafting_shaped", blockJson.get("type").getAsString());
+			assertEquals("procedural_lucky_blocks:chaos_lucky_block", blockJson.getAsJsonObject("result").get("id").getAsString());
+		}
+
+		LuckInfusionData bundledInfusion;
+		try (InputStream infStream = ProceduralEngineTest.class.getClassLoader()
+				.getResourceAsStream("data/procedural_lucky_blocks/recipe/chaos_lucky_block_luck_infusion.json")) {
+			assertTrue(infStream != null, "Missing bundled luck infusion recipe");
+			JsonElement infJson = JsonParser.parseReader(new InputStreamReader(infStream, StandardCharsets.UTF_8));
+			bundledInfusion = LuckInfusionData.MAP_CODEC.codec().parse(JsonOps.INSTANCE, infJson)
+					.getOrThrow(AssertionError::new);
+		}
+		assertEquals(ProceduralLuckyBlocks.id("chaos_lucky_block"), bundledInfusion.baseItem());
+		assertEquals(-100, bundledInfusion.minLuck());
+		assertEquals(100, bundledInfusion.maxLuck());
+		assertEquals(28, bundledInfusion.itemLuckValues().size());
+		assertEquals(20, bundledInfusion.itemLuckValues().get(id("diamond")));
+		assertEquals(-40, bundledInfusion.itemLuckValues().get(id("wither_rose")));
+		assertTrue(bundledInfusion.tagLuckValues().isEmpty());
+
+		JsonElement reencoded = LuckInfusionData.MAP_CODEC.codec().encodeStart(JsonOps.INSTANCE, bundledInfusion)
+				.getOrThrow(AssertionError::new);
+		LuckInfusionData roundTripped = LuckInfusionData.MAP_CODEC.codec().parse(JsonOps.INSTANCE, reencoded)
+				.getOrThrow(AssertionError::new);
+		assertEquals(bundledInfusion, roundTripped);
+
+		String customInfusionJson = """
+				{
+				  "type": "procedural_lucky_blocks:luck_infusion",
+				  "base_item": "procedural_lucky_blocks:chaos_lucky_block",
+				  "min_luck": -50,
+				  "max_luck": 50,
+				  "item_luck": {},
+				  "tag_luck": {
+				    "#minecraft:planks": 12,
+				    "minecraft:logs": -8
+				  }
+				}
+				""";
+		LuckInfusionData customInfusion = LuckInfusionData.MAP_CODEC.codec()
+				.parse(JsonOps.INSTANCE, JsonParser.parseString(customInfusionJson))
+				.getOrThrow(AssertionError::new);
+		assertTrue(customInfusion.itemLuckValues().isEmpty(), "Expected zero hidden hardcoded items when item_luck is empty");
+		assertEquals(-50, customInfusion.minLuck());
+		assertEquals(50, customInfusion.maxLuck());
+		assertEquals(12, customInfusion.tagLuckValues().get(ItemTags.PLANKS));
+		assertEquals(-8, customInfusion.tagLuckValues().get(ItemTags.LOGS));
 	}
 }

@@ -131,6 +131,8 @@ public final class ProceduralPlanner {
 		return plan(seed, luck, config, catalog, algorithm, CustomContentSnapshot.EMPTY);
 	}
 
+	private static final Identifier LEVITATION_EFFECT = Identifier.withDefaultNamespace("levitation");
+
 	public static ProceduralRecipe plan(
 			long seed,
 			int luck,
@@ -139,7 +141,7 @@ public final class ProceduralPlanner {
 			ProceduralAlgorithm algorithm,
 			CustomContentSnapshot customContent
 	) {
-		ProceduralAlgorithm effectiveAlg = algorithm != null ? algorithm : ProceduralAlgorithm.CLASSIC_V1;
+		ProceduralAlgorithm effectiveAlg = algorithm != null ? algorithm : ProceduralAlgorithm.DEFAULT;
 		CustomContentSnapshot effectiveCustom = customContent != null ? customContent : CustomContentSnapshot.EMPTY;
 		int effectiveLuck = effectiveLuck(luck, config);
 		long rngSeed = (effectiveAlg.rng().saltWithLuck() && effectiveLuck != 0)
@@ -411,7 +413,8 @@ public final class ProceduralPlanner {
 		List<WeightedArchetype> result = new ArrayList<>();
 		Set<String> seenKeys = new HashSet<>();
 		for (ProceduralAlgorithm.ArchetypeEntry entry : stageRules.archetypes()) {
-			if (entry.weight() <= 0) {
+			int resolvedWeight = entry.effectiveWeight(effectiveLuck);
+			if (resolvedWeight <= 0) {
 				continue;
 			}
 			Optional<Archetype> opt = Archetype.fromId(entry.id());
@@ -421,7 +424,7 @@ public final class ProceduralPlanner {
 						entry.griefing(), entry.inventoryTrick(), entry.interactiveChallenge(), entry.combatBlocked())) {
 					continue;
 				}
-				WeightedArchetype picked = new WeightedArchetype(archetype, null, entry.weight());
+				WeightedArchetype picked = new WeightedArchetype(archetype, null, resolvedWeight);
 				seenKeys.add(picked.uniqueKey());
 				result.add(picked);
 				continue;
@@ -441,7 +444,7 @@ public final class ProceduralPlanner {
 						entry.combatBlocked() || c.combatBlocked())) {
 					continue;
 				}
-				WeightedArchetype picked = new WeightedArchetype(null, resolved, entry.weight());
+				WeightedArchetype picked = new WeightedArchetype(null, resolved, resolvedWeight);
 				if (seenKeys.add(picked.uniqueKey())) {
 					result.add(picked);
 				}
@@ -730,7 +733,13 @@ public final class ProceduralPlanner {
 				yield new ProceduralRecipe.BlockFountainStage(palette, count, pattern, speed, hurt, rng.nextDouble() < 0.35);
 			}
 			case GRAVITY_WELL -> {
-				List<String> modes = nonEmptyList(tuning.gravityModes(), ProceduralAlgorithm.StageTuning.CLASSIC.gravityModes());
+				List<String> modes = nonEmptyList(tuning.gravityModes(), ProceduralAlgorithm.StageTuning.EXPANDED.gravityModes());
+				if (luck > -20) {
+					List<String> saferModes = modes.stream().filter(m -> !"anti_gravity".equals(m)).toList();
+					if (!saferModes.isEmpty()) {
+						modes = saferModes;
+					}
+				}
 				String mode = modes.get(rng.nextInt(modes.size()));
 				double radius = 6.0 + rng.nextInt(5 + chaos);
 				double strength = 0.14 + rng.nextDouble() * (0.14 + chaos * 0.04);
@@ -738,10 +747,14 @@ public final class ProceduralPlanner {
 				yield new ProceduralRecipe.GravityWellStage(mode, radius, strength, duration, theme.particle());
 			}
 			case POSITION_SWAP -> {
-				List<String> modes = nonEmptyList(tuning.warpModes(), ProceduralAlgorithm.StageTuning.CLASSIC.warpModes());
+				List<String> modes = nonEmptyList(tuning.warpModes(), ProceduralAlgorithm.StageTuning.EXPANDED.warpModes());
+				List<String> saferModes = modes.stream().filter(m -> !"sky_drop".equals(m)).toList();
+				if (!saferModes.isEmpty()) {
+					modes = saferModes;
+				}
 				String mode = modes.get(rng.nextInt(modes.size()));
 				double distance = 6.0 + rng.nextInt(8 + chaos * 2);
-				boolean slimePad = "sky_drop".equals(mode) && (luck >= -10 || rng.nextDouble() < 0.75);
+				boolean slimePad = false;
 				yield new ProceduralRecipe.PositionSwapStage(mode, distance, slimePad);
 			}
 			case WEATHER_SKY -> {
@@ -816,8 +829,10 @@ public final class ProceduralPlanner {
 			case PROJECTILE_BARRAGE -> {
 				String[] kinds = luck >= 20
 						? new String[]{"firework", "xp_bottle", "snowball", "wind_charge"}
-						: new String[]{"evoker_fangs", "shulker_bullet", "wind_charge", "fireball", "arrow_fan", "snowball", "xp_bottle"};
-				String kind = kinds[rng.nextInt(kinds.length)];
+						: new String[]{"evoker_fangs", "wind_charge", "fireball", "arrow_fan", "snowball", "xp_bottle"};
+				String kind = (luck <= -25 && rng.nextDouble() < 0.25)
+						? "shulker_bullet"
+						: kinds[rng.nextInt(kinds.length)];
 				String[] patterns = {"ring_outward", "fountain_geyser", "evoker_fang_lines", "sky_meteor"};
 				String pattern = "evoker_fangs".equals(kind) ? "evoker_fang_lines" : patterns[rng.nextInt(patterns.length)];
 				int count = 6 + rng.nextInt(5 + chaos * 2);
@@ -1041,6 +1056,14 @@ public final class ProceduralPlanner {
 	) {
 		List<ProceduralAlgorithm.AttributeOption> choices = nonEmptyList(stageRules.attributes(), ProceduralAlgorithm.DEFAULT_ATTRIBUTES);
 		ProceduralAlgorithm.AttributeOption picked = choices.get(rng.nextInt(choices.size()));
+		if (luck > -20 && isFallRiskAttribute(picked.name()) && rng.nextDouble() < 0.65) {
+			List<ProceduralAlgorithm.AttributeOption> safer = choices.stream()
+					.filter(option -> !isFallRiskAttribute(option.name()))
+					.toList();
+			if (!safer.isEmpty()) {
+				picked = safer.get(rng.nextInt(safer.size()));
+			}
+		}
 		boolean favorGood;
 		if ("continuous".equalsIgnoreCase(stageRules.tuning().attributeLuckMode())) {
 			double goodProb = Math.clamp(0.5 + (luck / 100.0) * 0.4, 0.1, 0.9);
@@ -1054,6 +1077,10 @@ public final class ProceduralPlanner {
 				? "target"
 				: (rng.nextDouble() < 0.72 ? "player" : "all_nearby");
 		return new ProceduralRecipe.AttributeStage(picked.name(), delta, picked.operation(), duration, target);
+	}
+
+	private static boolean isFallRiskAttribute(String name) {
+		return "gravity".equals(name) || "jump_strength".equals(name) || "bounciness".equals(name);
 	}
 
 	private static List<ProceduralRecipe.TwistSpec> rollTwists(
@@ -1105,16 +1132,17 @@ public final class ProceduralPlanner {
 			Set<String> excluding
 	) {
 		ProceduralRecipe.TwistType fallback = parseEnum(ProceduralRecipe.TwistType.class, rules.fallbackTwist())
-				.orElse(ProceduralRecipe.TwistType.SWIRL_FINALE);
+				.orElse(ProceduralRecipe.TwistType.FIREWORK_FINALE);
 		List<WeightedTwist> allowed = new ArrayList<>();
 		Set<String> seenKeys = new HashSet<>();
 		for (ProceduralAlgorithm.TwistEntry entry : rules.entries()) {
-			if (entry.weight() <= 0) {
+			int resolvedWeight = entry.effectiveWeight(effectiveLuck);
+			if (resolvedWeight <= 0) {
 				continue;
 			}
 			Optional<ProceduralRecipe.TwistType> typeOpt = parseEnum(ProceduralRecipe.TwistType.class, entry.id());
 			if (typeOpt.isPresent()) {
-				WeightedTwist candidate = new WeightedTwist(typeOpt.get(), null, entry.weight(), entry.griefing(), entry.combatBlocked());
+				WeightedTwist candidate = new WeightedTwist(typeOpt.get(), null, resolvedWeight, entry.griefing(), entry.combatBlocked());
 				if (excluding.contains(candidate.uniqueKey())) {
 					continue;
 				}
@@ -1137,7 +1165,7 @@ public final class ProceduralPlanner {
 				CustomTwist ct = resolved.value();
 				boolean grief = entry.griefing() || ct.griefing();
 				boolean combat = entry.combatBlocked() || ct.combatBlocked();
-				WeightedTwist candidate = new WeightedTwist(null, resolved, entry.weight(), grief, combat);
+				WeightedTwist candidate = new WeightedTwist(null, resolved, resolvedWeight, grief, combat);
 				if (excluding.contains(candidate.uniqueKey()) || seenKeys.contains(candidate.uniqueKey())) {
 					continue;
 				}
@@ -1354,22 +1382,53 @@ public final class ProceduralPlanner {
 	) {
 		if (luck >= luckRules.threshold() && !catalog.beneficialEffects().isEmpty()
 				&& rng.nextDouble() < luckRules.effects().luckyChance(luck)) {
-			return pickAny(rng, catalog.beneficialEffects(), FALLBACK_EFFECT);
+			return pickFilteredEffect(rng, catalog.beneficialEffects(), luck, catalog);
 		}
 		if (luck <= -luckRules.threshold() && !catalog.harmfulEffects().isEmpty()
 				&& rng.nextDouble() < luckRules.effects().unluckyChance(luck)) {
-			return pickAny(rng, catalog.harmfulEffects(), FALLBACK_EFFECT);
+			return pickFilteredEffect(rng, catalog.harmfulEffects(), luck, catalog);
 		}
 		if (!catalog.weirdEffects().isEmpty() && rng.nextDouble() < luckRules.weirdEffectChance()) {
-			return pickAny(rng, catalog.weirdEffects(), FALLBACK_EFFECT);
+			return pickFilteredEffect(rng, catalog.weirdEffects(), luck, catalog);
 		}
 		if (rng.nextBoolean() && !catalog.beneficialEffects().isEmpty()) {
-			return pickAny(rng, catalog.beneficialEffects(), FALLBACK_EFFECT);
+			return pickFilteredEffect(rng, catalog.beneficialEffects(), luck, catalog);
 		}
 		if (!catalog.harmfulEffects().isEmpty()) {
-			return pickAny(rng, catalog.harmfulEffects(), FALLBACK_EFFECT);
+			return pickFilteredEffect(rng, catalog.harmfulEffects(), luck, catalog);
 		}
-		return pickAny(rng, catalog.beneficialEffects(), FALLBACK_EFFECT);
+		return pickFilteredEffect(rng, catalog.beneficialEffects(), luck, catalog);
+	}
+
+	private static Identifier pickFilteredEffect(
+			SplittableRandom rng,
+			List<Identifier> pool,
+			int luck,
+			ProceduralCatalog.Snapshot catalog
+	) {
+		Identifier candidate = pickAny(rng, pool, FALLBACK_EFFECT);
+		if (!LEVITATION_EFFECT.equals(candidate)) {
+			return candidate;
+		}
+		double suppressChance = luck > 0 ? 1.0 : (luck > -20 ? 0.90 : 0.50);
+		if (luck <= 0 && rng.nextDouble() >= suppressChance) {
+			return candidate;
+		}
+		List<Identifier> alternatives = pool.stream()
+				.filter(id -> !LEVITATION_EFFECT.equals(id))
+				.toList();
+		if (!alternatives.isEmpty()) {
+			return alternatives.get(rng.nextInt(alternatives.size()));
+		}
+		for (List<Identifier> backup : List.of(catalog.weirdEffects(), catalog.harmfulEffects(), catalog.beneficialEffects())) {
+			List<Identifier> safeBackup = backup.stream()
+					.filter(id -> !LEVITATION_EFFECT.equals(id))
+					.toList();
+			if (!safeBackup.isEmpty()) {
+				return safeBackup.get(rng.nextInt(safeBackup.size()));
+			}
+		}
+		return FALLBACK_EFFECT;
 	}
 
 	private static <T> T pickWeighted(SplittableRandom rng, List<T> values, List<Integer> weights) {

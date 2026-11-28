@@ -1,0 +1,38 @@
+{
+  "display_name": "GameTest Custom Generator",
+  "description": "Custom datapack generator used in Fabric GameTests to verify multi-generator switching and custom entries.",
+  "rng": {
+    "salt_with_luck": false
+  },
+  "selection": {
+    "use_signature_pools": true,
+    "roll_contrast_theme": true,
+    "default_personality_bias_percent": 50,
+    "roll_extended_theme": true
+  },
+  "palette_strategies": [
+    { "id": "unified", "weight": 1 },
+    { "id": "dual_contrast", "weight": 1 }
+  ],
+  "stage_rules": {
+    "bonus_stage_min_chaos": 4,
+    "bonus_stage_chance": 0.5,
+    "allow_duplicate_archetypes": false,
+    "archetypes": [
+      { "id": "component_relic", "weight": 2 },
+      { "id": "cursed_loot", "weight": 2 },
+      { "id": "vanilla_spectacle", "weight": 2 }
+    ],
+    "fallback_archetypes": ["cursed_loot"]
+  },
+  "twist_rules": {
+    "max_twists": 1,
+    "delay_min_ticks": 10,
+    "delay_span_ticks": 10,
+    "fallback_twist": "firework_finale",
+    "entries": [
+      { "id": "firework_finale", "weight": 2 },
+      { "id": "dyed_bundle_gift", "weight": 1 }
+    ]
+  }
+}

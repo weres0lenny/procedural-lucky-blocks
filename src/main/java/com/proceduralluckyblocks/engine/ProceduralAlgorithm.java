@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.proceduralluckyblocks.ProceduralLuckyBlocks;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 
 public record ProceduralAlgorithm(
@@ -20,10 +21,8 @@ public record ProceduralAlgorithm(
 		TwistRules twistRules,
 		TitleRules titleRules
 ) {
-	public static final Identifier CLASSIC_ID = ProceduralLuckyBlocks.id("classic");
-	public static final Identifier EXPANDED_ID = ProceduralLuckyBlocks.id("expanded");
-	public static final Identifier VANILLA_V3_ID = ProceduralLuckyBlocks.id("vanilla_v3");
-	public static final Identifier DEFAULT_ID = CLASSIC_ID;
+	public static final Identifier DEFAULT_ID = ProceduralLuckyBlocks.id("default");
+	private static final Set<String> LEGACY_BUILTIN_PATHS = Set.of("classic", "expanded", "vanilla_v3");
 
 	public static final long DEFAULT_LUCK_SALT_MULTIPLIER = 0x9E3779B97F4A7C15L;
 
@@ -128,7 +127,7 @@ public record ProceduralAlgorithm(
 	) {
 		public static final SelectionRules CLASSIC = new SelectionRules(false, false, 0, false);
 		public static final SelectionRules EXPANDED = new SelectionRules(true, true, 60, false);
-		public static final SelectionRules VANILLA_V3 = new SelectionRules(true, true, 45, true);
+		public static final SelectionRules DEFAULT = new SelectionRules(true, true, 45, true);
 
 		public SelectionRules(
 				boolean useSignaturePools,
@@ -146,21 +145,50 @@ public record ProceduralAlgorithm(
 		).apply(instance, SelectionRules::new));
 	}
 
+	public static int resolveLuckScaledWeight(int baseWeight, int lowLuckWeight, int highLuckWeight, int effectiveLuck) {
+		if (effectiveLuck <= -20 && lowLuckWeight >= 0) {
+			return lowLuckWeight;
+		}
+		if (effectiveLuck >= 15 && highLuckWeight >= 0) {
+			return highLuckWeight;
+		}
+		return baseWeight;
+	}
+
 	public record ArchetypeEntry(
 			String id,
 			int weight,
 			boolean griefing,
 			boolean combatBlocked,
 			boolean inventoryTrick,
-			boolean interactiveChallenge
+			boolean interactiveChallenge,
+			int lowLuckWeight,
+			int highLuckWeight
 	) {
+		public ArchetypeEntry(
+				String id,
+				int weight,
+				boolean griefing,
+				boolean combatBlocked,
+				boolean inventoryTrick,
+				boolean interactiveChallenge
+		) {
+			this(id, weight, griefing, combatBlocked, inventoryTrick, interactiveChallenge, -1, -1);
+		}
+
+		public int effectiveWeight(int effectiveLuck) {
+			return resolveLuckScaledWeight(weight, lowLuckWeight, highLuckWeight, effectiveLuck);
+		}
+
 		public static final Codec<ArchetypeEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.STRING.fieldOf("id").forGetter(ArchetypeEntry::id),
 				Codec.intRange(0, 10000).optionalFieldOf("weight", 1).forGetter(ArchetypeEntry::weight),
 				Codec.BOOL.optionalFieldOf("griefing", false).forGetter(ArchetypeEntry::griefing),
 				Codec.BOOL.optionalFieldOf("combat_blocked", false).forGetter(ArchetypeEntry::combatBlocked),
 				Codec.BOOL.optionalFieldOf("inventory_trick", false).forGetter(ArchetypeEntry::inventoryTrick),
-				Codec.BOOL.optionalFieldOf("interactive_challenge", false).forGetter(ArchetypeEntry::interactiveChallenge)
+				Codec.BOOL.optionalFieldOf("interactive_challenge", false).forGetter(ArchetypeEntry::interactiveChallenge),
+				Codec.intRange(-1, 10000).optionalFieldOf("low_luck_weight", -1).forGetter(ArchetypeEntry::lowLuckWeight),
+				Codec.intRange(-1, 10000).optionalFieldOf("high_luck_weight", -1).forGetter(ArchetypeEntry::highLuckWeight)
 		).apply(instance, ArchetypeEntry::new));
 	}
 
@@ -196,7 +224,7 @@ public record ProceduralAlgorithm(
 		private static final List<String> DEFAULT_TRANSMUTE_PATTERNS = List.of("floor", "sphere", "checkerboard", "spiral", "ring");
 		private static final List<String> DEFAULT_FOUNTAIN_PATTERNS = List.of("fountain", "ring", "spiral", "rain");
 		private static final List<String> DEFAULT_GRAVITY_MODES = List.of("vortex", "anti_gravity", "orbital_swirl", "repulsor");
-		private static final List<String> DEFAULT_WARP_MODES = List.of("random_blink", "sky_drop", "swap_nearest_entity", "spin_dizzy");
+		private static final List<String> DEFAULT_WARP_MODES = List.of("random_blink", "swap_nearest_entity", "spin_dizzy");
 		private static final List<String> DEFAULT_INVENTORY_MODES = List.of("shuffle_hotbar", "funny_hat", "decoy_fountain");
 		private static final List<String> DEFAULT_ANOMALY_KINDS = List.of("midas_footsteps", "spring_trail", "item_magnet_storm", "gravity_pulse", "phantom_prank");
 		private static final List<String> DEFAULT_CHALLENGE_KINDS = List.of("dont_touch_floor", "break_the_core", "freeze_statue", "hot_potato_run");
@@ -275,13 +303,30 @@ public record ProceduralAlgorithm(
 			String id,
 			int weight,
 			boolean griefing,
-			boolean combatBlocked
+			boolean combatBlocked,
+			int lowLuckWeight,
+			int highLuckWeight
 	) {
+		public TwistEntry(
+				String id,
+				int weight,
+				boolean griefing,
+				boolean combatBlocked
+		) {
+			this(id, weight, griefing, combatBlocked, -1, -1);
+		}
+
+		public int effectiveWeight(int effectiveLuck) {
+			return resolveLuckScaledWeight(weight, lowLuckWeight, highLuckWeight, effectiveLuck);
+		}
+
 		public static final Codec<TwistEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.STRING.fieldOf("id").forGetter(TwistEntry::id),
 				Codec.intRange(0, 10000).optionalFieldOf("weight", 1).forGetter(TwistEntry::weight),
 				Codec.BOOL.optionalFieldOf("griefing", false).forGetter(TwistEntry::griefing),
-				Codec.BOOL.optionalFieldOf("combat_blocked", false).forGetter(TwistEntry::combatBlocked)
+				Codec.BOOL.optionalFieldOf("combat_blocked", false).forGetter(TwistEntry::combatBlocked),
+				Codec.intRange(-1, 10000).optionalFieldOf("low_luck_weight", -1).forGetter(TwistEntry::lowLuckWeight),
+				Codec.intRange(-1, 10000).optionalFieldOf("high_luck_weight", -1).forGetter(TwistEntry::highLuckWeight)
 		).apply(instance, TwistEntry::new));
 	}
 
@@ -329,9 +374,9 @@ public record ProceduralAlgorithm(
 
 	public static final List<AttributeOption> DEFAULT_ATTRIBUTES = List.of(
 			new AttributeOption("scale", 0.35, -0.55, "add_multiplied_base"),
-			new AttributeOption("gravity", -0.55, 0.85, "add_multiplied_base"),
-			new AttributeOption("bounciness", 0.65, 0.85, "add_value"),
-			new AttributeOption("jump_strength", 0.65, 1.15, "add_multiplied_base"),
+			new AttributeOption("gravity", -0.35, 0.60, "add_multiplied_base"),
+			new AttributeOption("bounciness", 0.55, 0.80, "add_value"),
+			new AttributeOption("jump_strength", 0.40, 0.90, "add_multiplied_base"),
 			new AttributeOption("movement_speed", 0.45, -0.35, "add_multiplied_base"),
 			new AttributeOption("step_height", 1.5, 2.5, "add_value"),
 			new AttributeOption("block_interaction_range", 4.0, -1.5, "add_value"),
@@ -349,133 +394,9 @@ public record ProceduralAlgorithm(
 			"instant", "countdown_drama", "wave_barrage", "echo_delay", "escalating_chain"
 	);
 
-	private static final List<ArchetypeEntry> CLASSIC_ARCHETYPES = List.of(
-			new ArchetypeEntry("structure", 1, true, true, false, false),
-			new ArchetypeEntry("block_transmute", 1, true, false, false, false),
-			new ArchetypeEntry("mob_totem", 1, false, false, false, false),
-			new ArchetypeEntry("cursed_loot", 1, false, false, false, false),
-			new ArchetypeEntry("temp_attribute", 1, false, false, false, false),
-			new ArchetypeEntry("block_fountain", 1, false, false, false, false),
-			new ArchetypeEntry("gravity_well", 1, false, false, false, false),
-			new ArchetypeEntry("position_swap", 1, false, false, false, false),
-			new ArchetypeEntry("weather_sky", 1, false, true, false, false),
-			new ArchetypeEntry("lingering_zone", 1, false, false, false, false),
-			new ArchetypeEntry("chain_reaction", 1, false, false, false, false),
-			new ArchetypeEntry("inventory_trick", 1, false, false, true, false)
-	);
-
-	private static final List<ArchetypeEntry> EXPANDED_ARCHETYPES = List.of(
-			new ArchetypeEntry("structure", 1, true, true, false, false),
-			new ArchetypeEntry("block_transmute", 1, true, false, false, false),
-			new ArchetypeEntry("mob_totem", 1, false, false, false, false),
-			new ArchetypeEntry("cursed_loot", 1, false, false, false, false),
-			new ArchetypeEntry("temp_attribute", 1, false, false, false, false),
-			new ArchetypeEntry("block_fountain", 1, false, false, false, false),
-			new ArchetypeEntry("gravity_well", 1, false, false, false, false),
-			new ArchetypeEntry("position_swap", 1, false, false, false, false),
-			new ArchetypeEntry("weather_sky", 1, false, true, false, false),
-			new ArchetypeEntry("lingering_zone", 1, false, false, false, false),
-			new ArchetypeEntry("chain_reaction", 1, false, false, false, false),
-			new ArchetypeEntry("inventory_trick", 1, false, false, true, false),
-			new ArchetypeEntry("mob_swarm", 1, false, false, false, false),
-			new ArchetypeEntry("projectile_barrage", 1, false, false, false, false),
-			new ArchetypeEntry("mimic_container", 1, true, true, false, true),
-			new ArchetypeEntry("timed_challenge", 1, false, true, false, true),
-			new ArchetypeEntry("world_anomaly", 1, false, false, false, false),
-			new ArchetypeEntry("reactive_trap", 1, false, false, false, true),
-			new ArchetypeEntry("entity_mutator", 1, false, false, false, false),
-			new ArchetypeEntry("lucky_roulette", 1, false, true, false, false)
-	);
-
-	public static final ProceduralAlgorithm CLASSIC_V1 = new ProceduralAlgorithm(
-			"Classic Procedural (v1 Default)",
-			"Original v1 synthesis: unsalted luck odds (+/-20 threshold), unified palette, 12 stage archetypes across 10 categories, and up to 1 twist.",
-			RngRules.CLASSIC,
-			LuckRules.CLASSIC,
-			SelectionRules.CLASSIC,
-			List.of(new WeightedId("unified", 1)),
-			DEFAULT_SPATIAL_PATTERNS,
-			DEFAULT_TIMING_PATTERNS,
-			new StageRules(
-					4,
-					0.5,
-					false,
-					CLASSIC_ARCHETYPES,
-					List.of("cursed_loot", "temp_attribute", "lingering_zone"),
-					DEFAULT_ATTRIBUTES,
-					StageTuning.CLASSIC
-			),
-			new TwistRules(
-					1,
-					4,
-					0.55,
-					18,
-					25,
-					"swirl_finale",
-					true,
-					List.of(
-							new TwistEntry("echo_mutation", 1, false, false),
-							new TwistEntry("fakeout_pause", 1, false, false),
-							new TwistEntry("pinata_guardian", 1, false, false),
-							new TwistEntry("arena_floor", 1, true, false),
-							new TwistEntry("swirl_finale", 1, false, false),
-							new TwistEntry("lucky_cascade", 1, false, false)
-					)
-			),
-			TitleRules.DEFAULT
-	);
-
-	public static final ProceduralAlgorithm EXPANDED_V2 = new ProceduralAlgorithm(
-			"Expanded Chaos (v2)",
-			"Luck-salted RNG, signature block/item pools, 3 palette strategies, 20 stage archetypes (challenges & anomalies), and up to 2 stacked mutators.",
-			RngRules.EXPANDED,
-			LuckRules.EXPANDED,
-			SelectionRules.EXPANDED,
-			List.of(
-					new WeightedId("unified", 1),
-					new WeightedId("dual_contrast", 1),
-					new WeightedId("escalating_chaos", 1)
-			),
-			DEFAULT_SPATIAL_PATTERNS,
-			DEFAULT_TIMING_PATTERNS,
-			new StageRules(
-					4,
-					0.5,
-					false,
-					EXPANDED_ARCHETYPES,
-					List.of("cursed_loot", "temp_attribute", "lingering_zone"),
-					DEFAULT_ATTRIBUTES,
-					StageTuning.EXPANDED
-			),
-			new TwistRules(
-					2,
-					4,
-					0.55,
-					16,
-					24,
-					"vortex_convergence",
-					false,
-					List.of(
-							new TwistEntry("double_vision", 1, false, false),
-							new TwistEntry("fakeout_bait", 1, false, false),
-							new TwistEntry("echo_escalation", 1, false, false),
-							new TwistEntry("pinata_curse", 1, false, false),
-							new TwistEntry("midas_aftershock", 1, true, false),
-							new TwistEntry("bouncy_reality", 1, false, false),
-							new TwistEntry("sky_shift", 1, false, false),
-							new TwistEntry("sound_carnival", 1, false, false),
-							new TwistEntry("chain_mystery_block", 1, true, true),
-							new TwistEntry("chaos_arena_ring", 1, true, false),
-							new TwistEntry("vortex_convergence", 1, false, false),
-							new TwistEntry("surprise_reverse", 1, false, false)
-					)
-			),
-			TitleRules.DEFAULT
-	);
-
-	public static final ProceduralAlgorithm VANILLA_V3 = new ProceduralAlgorithm(
-			"Vanilla Alchemy (v3)",
-			"Pure-vanilla combinatorial synthesis: extended theme DNA (colors, dual potions/enchants, attributes, fireworks, trims, songs), 17 vanilla archetypes (zero scripted minigames), and pure-vanilla twists.",
+	public static final ProceduralAlgorithm DEFAULT = new ProceduralAlgorithm(
+			"Procedural Chaos (Default)",
+			"Unified vanilla synthesis: luck-salted RNG, extended vanilla DNA (colors, dual potions/enchants, fireworks, trims, songs), 19 organic archetypes (zero scripted minigames), and up to 2 vanilla twists.",
 			RngRules.EXPANDED,
 			new LuckRules(
 					15,
@@ -489,7 +410,7 @@ public record ProceduralAlgorithm(
 					0.25,
 					0.35
 			),
-			SelectionRules.VANILLA_V3,
+			SelectionRules.DEFAULT,
 			List.of(
 					new WeightedId("unified", 2),
 					new WeightedId("dual_contrast", 2),
@@ -502,23 +423,25 @@ public record ProceduralAlgorithm(
 					0.5,
 					false,
 					List.of(
-							new ArchetypeEntry("structure", 2, true, true, false, false),
-							new ArchetypeEntry("block_transmute", 2, true, false, false, false),
-							new ArchetypeEntry("mob_totem", 2, false, false, false, false),
-							new ArchetypeEntry("cursed_loot", 2, false, false, false, false),
-							new ArchetypeEntry("temp_attribute", 2, false, false, false, false),
-							new ArchetypeEntry("block_fountain", 2, false, false, false, false),
-							new ArchetypeEntry("gravity_well", 2, false, false, false, false),
-							new ArchetypeEntry("position_swap", 2, false, false, false, false),
-							new ArchetypeEntry("weather_sky", 2, false, true, false, false),
-							new ArchetypeEntry("lingering_zone", 2, false, false, false, false),
-							new ArchetypeEntry("chain_reaction", 2, false, false, false, false),
-							new ArchetypeEntry("inventory_trick", 2, false, false, true, false),
-							new ArchetypeEntry("component_relic", 3, false, false, false, false),
-							new ArchetypeEntry("custom_trader", 1, false, true, false, false),
-							new ArchetypeEntry("redstone_contraption", 3, true, true, false, false),
-							new ArchetypeEntry("vanilla_stash", 3, false, false, false, false),
-							new ArchetypeEntry("vanilla_spectacle", 3, false, false, false, false)
+							new ArchetypeEntry("structure", 6, true, true, false, false),
+							new ArchetypeEntry("block_transmute", 6, true, false, false, false),
+							new ArchetypeEntry("mob_totem", 6, false, false, false, false),
+							new ArchetypeEntry("cursed_loot", 6, false, false, false, false),
+							new ArchetypeEntry("temp_attribute", 6, false, false, false, false),
+							new ArchetypeEntry("block_fountain", 6, false, false, false, false),
+							new ArchetypeEntry("gravity_well", 1, false, false, false, false, 5, 0),
+							new ArchetypeEntry("position_swap", 1, false, false, false, false, 2, 0),
+							new ArchetypeEntry("weather_sky", 6, false, true, false, false),
+							new ArchetypeEntry("lingering_zone", 6, false, false, false, false),
+							new ArchetypeEntry("chain_reaction", 6, false, false, false, false),
+							new ArchetypeEntry("inventory_trick", 6, false, false, true, false),
+							new ArchetypeEntry("mob_swarm", 6, false, false, false, false),
+							new ArchetypeEntry("projectile_barrage", 6, false, false, false, false),
+							new ArchetypeEntry("component_relic", 9, false, false, false, false),
+							new ArchetypeEntry("custom_trader", 3, false, true, false, false),
+							new ArchetypeEntry("redstone_contraption", 9, true, true, false, false),
+							new ArchetypeEntry("vanilla_stash", 9, false, false, false, false),
+							new ArchetypeEntry("vanilla_spectacle", 9, false, false, false, false)
 					),
 					List.of("component_relic", "cursed_loot", "temp_attribute", "vanilla_spectacle"),
 					DEFAULT_ATTRIBUTES,
@@ -533,18 +456,20 @@ public record ProceduralAlgorithm(
 					"firework_finale",
 					false,
 					List.of(
-							new TwistEntry("echo_mutation", 1, false, false),
-							new TwistEntry("fakeout_pause", 1, false, false),
-							new TwistEntry("pinata_guardian", 1, false, false),
-							new TwistEntry("arena_floor", 1, true, false),
-							new TwistEntry("swirl_finale", 1, false, false),
-							new TwistEntry("lucky_cascade", 1, false, false),
-							new TwistEntry("double_vision", 1, false, false),
-							new TwistEntry("bouncy_reality", 1, false, false),
-							new TwistEntry("firework_finale", 2, false, false),
-							new TwistEntry("potion_shower", 2, false, false),
-							new TwistEntry("dyed_bundle_gift", 2, false, false),
-							new TwistEntry("jukebox_encore", 2, false, false)
+							new TwistEntry("echo_mutation", 2, false, false),
+							new TwistEntry("fakeout_pause", 2, false, false),
+							new TwistEntry("pinata_guardian", 2, false, false),
+							new TwistEntry("arena_floor", 2, true, false),
+							new TwistEntry("swirl_finale", 1, false, false, 3, 0),
+							new TwistEntry("lucky_cascade", 2, false, false),
+							new TwistEntry("double_vision", 2, false, false),
+							new TwistEntry("bouncy_reality", 1, false, false, 2, 0),
+							new TwistEntry("sound_carnival", 2, false, false),
+							new TwistEntry("chain_mystery_block", 2, true, true),
+							new TwistEntry("firework_finale", 4, false, false),
+							new TwistEntry("potion_shower", 4, false, false),
+							new TwistEntry("dyed_bundle_gift", 4, false, false),
+							new TwistEntry("jukebox_encore", 4, false, false)
 					)
 			),
 			TitleRules.DEFAULT
@@ -565,13 +490,13 @@ public record ProceduralAlgorithm(
 	).apply(instance, ProceduralAlgorithm::new));
 
 	public static ProceduralAlgorithm builtinById(Identifier id) {
-		if (VANILLA_V3_ID.equals(id)) {
-			return VANILLA_V3;
-		}
-		if (EXPANDED_ID.equals(id)) {
-			return EXPANDED_V2;
-		}
-		return CLASSIC_V1;
+		return DEFAULT;
+	}
+
+	public static boolean isLegacyBuiltinId(Identifier id) {
+		return id != null
+				&& ProceduralLuckyBlocks.MOD_ID.equals(id.getNamespace())
+				&& LEGACY_BUILTIN_PATHS.contains(id.getPath());
 	}
 
 	public static Identifier parseAlgorithmId(String raw) {

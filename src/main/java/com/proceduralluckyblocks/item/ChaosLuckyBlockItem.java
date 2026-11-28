@@ -71,5 +71,9 @@ public class ChaosLuckyBlockItem extends BlockItem {
 				);
 			}
 		}
+		tooltipAdder.accept(
+				Component.translatable("tooltip.procedural_lucky_blocks.infusion_hint")
+						.withStyle(ChatFormatting.DARK_GRAY)
+		);
 	}
 }

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockRotProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -82,6 +83,7 @@ public record ProceduralStructureEffect(
 
 		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
 		settings.addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK);
+		settings.addProcessor(JigsawReplacementProcessor.INSTANCE);
 		if (integrity < 0.99F) {
 			settings.addProcessor(new BlockRotProcessor(integrity));
 		}
@@ -115,6 +117,14 @@ public record ProceduralStructureEffect(
 			}
 
 			BlockState incoming = processedBlockInfo.state();
+			if (incoming.is(Blocks.JIGSAW)
+					|| incoming.is(Blocks.STRUCTURE_BLOCK)
+					|| incoming.is(Blocks.STRUCTURE_VOID)
+					|| incoming.is(Blocks.BARRIER)
+					|| incoming.is(Blocks.LIGHT)
+					|| (!incoming.isAir() && incoming.getBlock().defaultDestroyTime() < 0.0F)) {
+				return null;
+			}
 			if (incoming.isAir() || processedBlockInfo.nbt() != null || !incoming.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING) && !incoming.isSolidRender()) {
 				return processedBlockInfo;
 			}

@@ -27,7 +27,7 @@ public final class ProceduralGeneratorSettings {
 	public int maxStages = 3;
 	public double luckInfluence = 1.0;
 	public int twistChancePercent = 55;
-	public int personalityBiasPercent = 60;
+	public int personalityBiasPercent = 45;
 	public boolean allowGriefing = true;
 	public boolean allowBosses = false;
 	public boolean allowInventoryTricks = true;
@@ -126,7 +126,11 @@ public final class ProceduralGeneratorSettings {
 	}
 
 	public void sanitize() {
-		algorithm = ProceduralAlgorithm.parseAlgorithmId(algorithm).toString();
+		Identifier parsedAlg = ProceduralAlgorithm.parseAlgorithmId(algorithm);
+		if (ProceduralAlgorithm.isLegacyBuiltinId(parsedAlg)) {
+			parsedAlg = ProceduralAlgorithm.DEFAULT_ID;
+		}
+		algorithm = parsedAlg.toString();
 		chaosLevel = Math.clamp(chaosLevel, 1, 5);
 		minStages = Math.clamp(minStages, 1, ProceduralConfig.MAX_STAGES_LIMIT);
 		maxStages = Math.clamp(Math.max(minStages, maxStages), minStages, ProceduralConfig.MAX_STAGES_LIMIT);

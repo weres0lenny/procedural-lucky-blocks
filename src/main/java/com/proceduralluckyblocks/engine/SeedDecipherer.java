@@ -247,9 +247,9 @@ public final class SeedDecipherer {
 			out.add(String.format(Locale.ROOT, "Unlucky roll (%d): %d%% chance of hazards & trick blocks and %d%% chance of hostile mobs & debuffs.",
 					effLuck, blockPct, mobPct));
 			out.add(config.allowBosses() && effLuck <= luckRules.bossThreshold()
-					? String.format(Locale.ROOT, "Boss ambush risk active (%d%% per mob roll), with harsh stat changes and trapped chests.",
+					? String.format(Locale.ROOT, "Boss ambush risk active (%d%% per mob roll), with harsh stat changes and dangerous hazards.",
 							(int) Math.round(luckRules.bossChance() * 100))
-					: "Harsh stat effects, trapped chests, and falling blocks are much more likely.");
+					: "Harsh stat effects, dangerous hazards, and falling blocks are much more likely.");
 		} else {
 			out.add("Neutral luck: balanced mix of treasure, surprises, helpful effects, and hazards.");
 		}
@@ -267,7 +267,7 @@ public final class SeedDecipherer {
 			case ProceduralRecipe.TransmuteStage t ->
 					"Turns a nearby " + prettyWord(t.pattern()) + " (" + t.radius() + "-block radius) into " + joinPrettyIds(t.palette());
 			case ProceduralRecipe.MobTotemStage m ->
-					"Summons \"" + m.totemTitle() + "\", a stack of " + joinPrettyIds(m.stackEntities())
+					"Summons a stack of " + joinPrettyIds(m.stackEntities())
 							+ (m.armored() ? " wearing " + prettyId(m.gearItem()) : "")
 							+ (m.glowing() ? " (glowing)" : "");
 			case ProceduralRecipe.CursedLootStage c ->

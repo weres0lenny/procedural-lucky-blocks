@@ -41,7 +41,7 @@ public record ProceduralConfig(
 			-1,
 			true,
 			"random",
-			60,
+			45,
 			true,
 			ProceduralAlgorithm.DEFAULT_ID
 	);
@@ -60,7 +60,7 @@ public record ProceduralConfig(
 			Codec.intRange(-1, 100).optionalFieldOf("twist_chance_percent", -1).forGetter(ProceduralConfig::twistChancePercent),
 			Codec.BOOL.optionalFieldOf("allow_inventory_tricks", true).forGetter(ProceduralConfig::allowInventoryTricks),
 			Codec.STRING.optionalFieldOf("timing_pattern", "random").forGetter(ProceduralConfig::forceTimingPattern),
-			Codec.intRange(0, 100).optionalFieldOf("personality_bias_percent", 60).forGetter(ProceduralConfig::personalityBiasPercent),
+			Codec.intRange(0, 100).optionalFieldOf("personality_bias_percent", 45).forGetter(ProceduralConfig::personalityBiasPercent),
 			Codec.BOOL.optionalFieldOf("allow_interactive_challenges", true).forGetter(ProceduralConfig::allowInteractiveChallenges),
 			Identifier.CODEC.optionalFieldOf("algorithm", ProceduralAlgorithm.DEFAULT_ID).forGetter(ProceduralConfig::algorithmId)
 	).apply(instance, ProceduralConfig::new));
@@ -79,7 +79,7 @@ public record ProceduralConfig(
 			boolean combatMode
 	) {
 		this(chaosLevel, minStages, maxStages, categories, announce, allowBosses, allowGriefing, fixedSeed, combatMode,
-				1.0, -1, true, "random", 60, true, ProceduralAlgorithm.DEFAULT_ID);
+				1.0, -1, true, "random", 45, true, ProceduralAlgorithm.DEFAULT_ID);
 	}
 
 	public ProceduralConfig(
@@ -98,7 +98,7 @@ public record ProceduralConfig(
 			String forceTimingPattern
 	) {
 		this(chaosLevel, minStages, maxStages, categories, announce, allowBosses, allowGriefing, fixedSeed, combatMode,
-				luckInfluence, twistChancePercent, allowInventoryTricks, forceTimingPattern, 60, true, ProceduralAlgorithm.DEFAULT_ID);
+				luckInfluence, twistChancePercent, allowInventoryTricks, forceTimingPattern, 45, true, ProceduralAlgorithm.DEFAULT_ID);
 	}
 
 	public ProceduralConfig(
