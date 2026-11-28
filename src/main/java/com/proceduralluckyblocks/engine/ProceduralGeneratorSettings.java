@@ -32,6 +32,7 @@ public final class ProceduralGeneratorSettings {
 	public boolean allowBosses = false;
 	public boolean allowInventoryTricks = true;
 	public boolean allowInteractiveChallenges = true;
+	public boolean naturalGeneration = true;
 	public boolean sendSeedToChat = true;
 	public boolean showOverlayTitle = true;
 	public String timingPattern = "random";

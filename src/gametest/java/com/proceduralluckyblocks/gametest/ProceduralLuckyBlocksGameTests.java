@@ -53,6 +53,9 @@ import com.proceduralluckyblocks.engine.ThemeTemplateResolver;
 import com.proceduralluckyblocks.item.ChaosLuckyBlockItem;
 import com.proceduralluckyblocks.recipe.LuckInfusionRecipe;
 import com.proceduralluckyblocks.registry.ModChaosRegistries;
+import com.proceduralluckyblocks.worldgen.ModChaosWorldgen;
+import com.proceduralluckyblocks.worldgen.NaturalChaosBlockConfig;
+import com.proceduralluckyblocks.worldgen.NaturalChaosBlockFeature;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -78,6 +81,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
@@ -103,6 +107,9 @@ import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.GenerationStep;
 
 public class ProceduralLuckyBlocksGameTests {
 	@GameTest
@@ -1056,5 +1063,129 @@ public class ProceduralLuckyBlocksGameTests {
 			grid.add(i < items.length ? items[i] : ItemStack.EMPTY);
 		}
 		return CraftingInput.of(3, 3, grid);
+	}
+
+	@GameTest
+	public void naturalWorldGenerationFeatureAndToggleWork(GameTestHelper helper) throws Exception {
+		ProceduralGeneratorSettings.setInstance(new ProceduralGeneratorSettings());
+		try {
+			var registryAccess = helper.getLevel().registryAccess();
+			var featureLookup = registryAccess.lookupOrThrow(Registries.FEATURE);
+			var placedLookup = registryAccess.lookupOrThrow(Registries.PLACED_FEATURE);
+			var biomeLookup = registryAccess.lookupOrThrow(Registries.BIOME);
+
+			var configuredFeatureOpt = featureLookup.get(ModChaosWorldgen.NATURAL_CHAOS_LUCKY_BLOCK_FEATURE);
+			helper.assertTrue(configuredFeatureOpt.isPresent(),
+					"Expected natural_chaos_lucky_block feature to load from datapack");
+			helper.assertTrue(configuredFeatureOpt.get().value() instanceof NaturalChaosBlockFeature,
+					"Expected loaded feature to be NaturalChaosBlockFeature");
+
+			var placedFeatureOpt = placedLookup.get(ModChaosWorldgen.NATURAL_CHAOS_LUCKY_BLOCK_PLACED);
+			helper.assertTrue(placedFeatureOpt.isPresent(),
+					"Expected natural_chaos_lucky_block placed_feature to load from datapack");
+
+			Biome plains = biomeLookup.getOrThrow(Biomes.PLAINS).value();
+			int surfaceStepIdx = GenerationStep.Decoration.SURFACE_STRUCTURES.ordinal();
+			var surfaceFeatures = plains.getGenerationSettings().features();
+			helper.assertTrue(
+					surfaceFeatures.size() > surfaceStepIdx
+							&& surfaceFeatures.get(surfaceStepIdx).contains(placedFeatureOpt.get()),
+					"Expected Overworld Biomes.PLAINS to receive natural_chaos_lucky_block via fabric:add_features biome modifier"
+			);
+
+			// Build clean open-sky 3x3 stone platforms inside the test plot
+			BlockPos loneOriginRel = new BlockPos(4, 3, 2);
+			helper.setBlock(loneOriginRel.below(), Blocks.STONE);
+			helper.setBlock(loneOriginRel, Blocks.AIR);
+			helper.setBlock(loneOriginRel.above(), Blocks.AIR);
+
+			var chunkGen = helper.getLevel().getChunkSource().getGenerator();
+			NaturalChaosBlockConfig loneOnlyConfig = new NaturalChaosBlockConfig(
+					0.0, -35, 35, 0.5, List.of()
+			);
+			NaturalChaosBlockFeature loneFeature = new NaturalChaosBlockFeature(loneOnlyConfig);
+
+			// 1. Toggle OFF via command prevents placement
+			ServerPlayer op = helper.makeMockServerPlayerInLevel();
+			var source = helper.getLevel().getServer().createCommandSourceStack()
+					.withEntity(op)
+					.withPosition(op.position());
+			var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+			helper.assertTrue(dispatcher.execute("procedurallucky config natural_gen false", source) > 0,
+					"Expected /procedurallucky config natural_gen false to succeed");
+			helper.assertFalse(ProceduralGeneratorSettings.get().naturalGeneration,
+					"Expected naturalGeneration setting to become false");
+			helper.assertFalse(
+					loneFeature.place(helper.getLevel(), chunkGen, RandomSource.create(123L), helper.absolutePos(loneOriginRel)),
+					"Expected natural feature not to place when naturalGeneration is false"
+			);
+			helper.assertBlockPresent(Blocks.AIR, loneOriginRel);
+
+			// 2. Toggle ON places lone Chaos Lucky Block with valid entity luck
+			helper.assertTrue(dispatcher.execute("procedurallucky config natural_gen true", source) > 0,
+					"Expected /procedurallucky config natural_gen true to succeed");
+			helper.assertTrue(ProceduralGeneratorSettings.get().naturalGeneration,
+					"Expected naturalGeneration setting to become true");
+			helper.assertTrue(
+					loneFeature.place(helper.getLevel(), chunkGen, RandomSource.create(123L), helper.absolutePos(loneOriginRel)),
+					"Expected lone natural feature to place on open flat stone"
+			);
+			helper.assertBlockPresent(ModChaosBlocks.CHAOS_LUCKY_BLOCK, loneOriginRel);
+			ChaosLuckyBlockEntity loneBe = helper.getBlockEntity(loneOriginRel, ChaosLuckyBlockEntity.class);
+			int loneLuck = loneBe.getChaosData().luck();
+			helper.assertTrue(loneLuck >= -35 && loneLuck <= 35,
+					"Expected lone natural block luck within [-35, 35], got " + loneLuck);
+
+			// 3. Water ground is rejected
+			BlockPos waterOriginRel = new BlockPos(2, 3, 2);
+			helper.setBlock(waterOriginRel.below(), Blocks.WATER);
+			helper.setBlock(waterOriginRel, Blocks.AIR);
+			helper.setBlock(waterOriginRel.above(), Blocks.AIR);
+			helper.assertFalse(
+					loneFeature.place(helper.getLevel(), chunkGen, RandomSource.create(456L), helper.absolutePos(waterOriginRel)),
+					"Expected natural feature not to place over water"
+			);
+
+			// 4. Shrine placement on a clean 3x3 stone pad
+			BlockPos shrineOriginRel = new BlockPos(4, 3, 5);
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					helper.setBlock(shrineOriginRel.offset(dx, -1, dz), Blocks.STONE);
+					helper.setBlock(shrineOriginRel.offset(dx, 0, dz), Blocks.AIR);
+					helper.setBlock(shrineOriginRel.offset(dx, 1, dz), Blocks.AIR);
+					helper.setBlock(shrineOriginRel.offset(dx, 2, dz), Blocks.AIR);
+				}
+			}
+			NaturalChaosBlockConfig shrineConfig = new NaturalChaosBlockConfig(
+					1.0,
+					-35,
+					35,
+					0.5,
+					List.of(new NaturalChaosBlockConfig.ShrineStyle(
+							Identifier.withDefaultNamespace("stone_bricks"),
+							Identifier.withDefaultNamespace("stone_brick_wall"),
+							Identifier.withDefaultNamespace("stone_brick_slab"),
+							Identifier.withDefaultNamespace("chiseled_stone_bricks")
+					))
+			);
+			NaturalChaosBlockFeature shrineFeature = new NaturalChaosBlockFeature(shrineConfig);
+			helper.assertTrue(
+					shrineFeature.place(helper.getLevel(), chunkGen, RandomSource.create(789L), helper.absolutePos(shrineOriginRel)),
+					"Expected shrine natural feature to place on open 3x3 stone pad"
+			);
+			helper.assertBlockPresent(Blocks.STONE_BRICKS, shrineOriginRel);
+			helper.assertBlockPresent(Blocks.STONE_BRICK_SLAB, shrineOriginRel.north());
+			helper.assertBlockPresent(Blocks.CHISELED_STONE_BRICKS, shrineOriginRel.offset(1, 0, 1));
+			helper.assertBlockPresent(Blocks.STONE_BRICK_WALL, shrineOriginRel.offset(1, 1, 1));
+			helper.assertBlockPresent(ModChaosBlocks.CHAOS_LUCKY_BLOCK, shrineOriginRel.above());
+			ChaosLuckyBlockEntity shrineBe = helper.getBlockEntity(shrineOriginRel.above(), ChaosLuckyBlockEntity.class);
+			int shrineLuck = shrineBe.getChaosData().luck();
+			helper.assertTrue(shrineLuck >= -35 && shrineLuck <= 35,
+					"Expected shrine Chaos Lucky Block luck within [-35, 35], got " + shrineLuck);
+
+			helper.succeed();
+		} finally {
+			ProceduralGeneratorSettings.setInstance(new ProceduralGeneratorSettings());
+		}
 	}
 }

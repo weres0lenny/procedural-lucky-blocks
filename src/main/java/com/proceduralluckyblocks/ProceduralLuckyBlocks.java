@@ -9,6 +9,7 @@ import com.proceduralluckyblocks.engine.ProceduralGeneratorSettings;
 import com.proceduralluckyblocks.item.ModChaosCreativeTabs;
 import com.proceduralluckyblocks.recipe.ModChaosRecipes;
 import com.proceduralluckyblocks.registry.ModChaosRegistries;
+import com.proceduralluckyblocks.worldgen.ModChaosWorldgen;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -27,6 +28,7 @@ public class ProceduralLuckyBlocks implements ModInitializer {
 		ModChaosBlocks.initialize();
 		ModChaosCreativeTabs.initialize();
 		ModChaosRecipes.initialize();
+		ModChaosWorldgen.initialize();
 		ActiveChaosManager.initialize();
 		ProceduralLuckyCommand.register();
 

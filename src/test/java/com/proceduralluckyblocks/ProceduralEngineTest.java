@@ -23,6 +23,7 @@ import com.proceduralluckyblocks.engine.ProceduralRecipe;
 import com.proceduralluckyblocks.engine.RollCode;
 import com.proceduralluckyblocks.engine.SeedDecipherer;
 import com.proceduralluckyblocks.recipe.LuckInfusionData;
+import com.proceduralluckyblocks.worldgen.NaturalChaosBlockConfig;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
@@ -594,6 +595,11 @@ class ProceduralEngineTest {
 	void generatorSettingsJsonRoundTripAndApplyToConfigWork() {
 		ProceduralGeneratorSettings defaults = new ProceduralGeneratorSettings();
 		assertEquals(ProceduralAlgorithm.DEFAULT_ID, defaults.algorithmId());
+		assertTrue(defaults.naturalGeneration, "Expected naturalGeneration to be enabled by default");
+
+		ProceduralGeneratorSettings legacyPartial = ProceduralGeneratorSettings.fromJson("{\"chaosLevel\":4}");
+		assertEquals(4, legacyPartial.chaosLevel);
+		assertTrue(legacyPartial.naturalGeneration, "Expected missing naturalGeneration field in JSON to default to true");
 
 		ProceduralGeneratorSettings settings = new ProceduralGeneratorSettings();
 		settings.algorithm = "my_pack:custom_gen";
@@ -605,6 +611,7 @@ class ProceduralEngineTest {
 		settings.personalityBiasPercent = 90;
 		settings.allowGriefing = false;
 		settings.allowInteractiveChallenges = false;
+		settings.naturalGeneration = false;
 		settings.sendSeedToChat = false;
 		settings.timingPattern = "countdown_drama";
 		settings.fixedSeedOverride = "#BEEF42";
@@ -620,6 +627,7 @@ class ProceduralEngineTest {
 		assertEquals(90, reloaded.personalityBiasPercent);
 		assertFalse(reloaded.allowGriefing);
 		assertFalse(reloaded.allowInteractiveChallenges);
+		assertFalse(reloaded.naturalGeneration);
 		assertFalse(reloaded.sendSeedToChat);
 		assertEquals("countdown_drama", reloaded.timingPattern);
 		assertFalse(reloaded.isCategoryEnabled("structures"));
@@ -862,5 +870,49 @@ class ProceduralEngineTest {
 		assertEquals(50, customInfusion.maxLuck());
 		assertEquals(12, customInfusion.tagLuckValues().get(ItemTags.PLANKS));
 		assertEquals(-8, customInfusion.tagLuckValues().get(ItemTags.LOGS));
+	}
+
+	@Test
+	void bundledWorldgenFilesAreDataDrivenAndRoundTrip() throws Exception {
+		NaturalChaosBlockConfig config;
+		try (InputStream featStream = ProceduralEngineTest.class.getClassLoader()
+				.getResourceAsStream("data/procedural_lucky_blocks/worldgen/feature/natural_chaos_lucky_block.json")) {
+			assertTrue(featStream != null, "Missing bundled worldgen feature JSON");
+			JsonObject featJson = JsonParser.parseReader(new InputStreamReader(featStream, StandardCharsets.UTF_8)).getAsJsonObject();
+			assertEquals("procedural_lucky_blocks:natural_chaos_lucky_block", featJson.get("type").getAsString());
+			config = NaturalChaosBlockConfig.MAP_CODEC.codec().parse(JsonOps.INSTANCE, featJson)
+					.getOrThrow(AssertionError::new);
+		}
+		assertEquals(0.30, config.shrineChance(), 1e-6);
+		assertEquals(-35, config.minLuck());
+		assertEquals(35, config.maxLuck());
+		assertEquals(0.60, config.neutralLuckChance(), 1e-6);
+		assertEquals(4, config.shrineStyles().size());
+
+		JsonElement reencoded = NaturalChaosBlockConfig.MAP_CODEC.codec().encodeStart(JsonOps.INSTANCE, config)
+				.getOrThrow(AssertionError::new);
+		NaturalChaosBlockConfig roundTripped = NaturalChaosBlockConfig.MAP_CODEC.codec().parse(JsonOps.INSTANCE, reencoded)
+				.getOrThrow(AssertionError::new);
+		assertEquals(config, roundTripped);
+
+		try (InputStream placedStream = ProceduralEngineTest.class.getClassLoader()
+				.getResourceAsStream("data/procedural_lucky_blocks/worldgen/placed_feature/natural_chaos_lucky_block.json")) {
+			assertTrue(placedStream != null, "Missing bundled placed_feature JSON");
+			JsonObject placedJson = JsonParser.parseReader(new InputStreamReader(placedStream, StandardCharsets.UTF_8)).getAsJsonObject();
+			assertEquals("procedural_lucky_blocks:natural_chaos_lucky_block", placedJson.get("feature").getAsString());
+			assertTrue(placedJson.getAsJsonArray("placement").size() >= 3);
+			assertEquals("minecraft:rarity_filter",
+					placedJson.getAsJsonArray("placement").get(0).getAsJsonObject().get("type").getAsString());
+		}
+
+		try (InputStream modStream = ProceduralEngineTest.class.getClassLoader()
+				.getResourceAsStream("data/procedural_lucky_blocks/fabric/biome_modifier/add_natural_chaos_lucky_block.json")) {
+			assertTrue(modStream != null, "Missing bundled fabric biome modifier JSON");
+			JsonObject modJson = JsonParser.parseReader(new InputStreamReader(modStream, StandardCharsets.UTF_8)).getAsJsonObject();
+			assertEquals("fabric:add_features", modJson.get("type").getAsString());
+			assertEquals("#minecraft:is_overworld", modJson.get("biomes").getAsString());
+			assertEquals("procedural_lucky_blocks:natural_chaos_lucky_block", modJson.get("features").getAsString());
+			assertEquals("surface_structures", modJson.get("step").getAsString());
+		}
 	}
 }

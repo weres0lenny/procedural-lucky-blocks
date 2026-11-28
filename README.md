@@ -19,6 +19,7 @@ A standalone, **block-only Fabric 26.3 Procedural Lucky Block mod** that synthes
 - **100% Standalone, Block-Only & Data-Driven Recipes**:
   - Craft the **Chaos Lucky Block** (`procedural_lucky_blocks:chaos_lucky_block`) via the datapack-editable shaped recipe (`data/procedural_lucky_blocks/recipe/chaos_lucky_block.json`): **4 Amethyst Shards + 4 Gold Ingots surrounding 1 Dropper** (`AGA / GDG / AGA`).
   - **Survival Luck Infusion**: Combine any Chaos Lucky Block shapelessly with valuables (**+Luck**, up to `+100`) or cursed items (**-Luck**, down to `-100`) to tune its Luck in Survival—preserving its custom `algorithm` and updating its `chaos_seed`! Defined 100% in JSON (`data/procedural_lucky_blocks/recipe/chaos_lucky_block_luck_infusion.json`) with configurable `base_item`, `min_luck`, `max_luck`, `item_luck`, and `tag_luck` (zero hardcoded item tables).
+  - **Optional Natural World Generation (ON by default)**: Rare Chaos Lucky Blocks and small 3x3 decorative shrines generate naturally on the Overworld surface (`biome_modifier` + `placed_feature` + `feature`, 100% datapack-customizable). Toggle anytime in **Mod Menu → Natural World Gen** or `/procedurallucky config natural_gen <true|false>`.
   - Break in Survival without Silk Touch—or trigger with Redstone—to unleash procedural chaos. **Silk Touch** preserves `procedural_lucky_blocks:chaos_data` (`luck` & optional `algorithm`) and `procedural_lucky_blocks:chaos_seed`!
   - Includes **Neutral**, **Lucky (+80)**, and **Unlucky (-80)** Chaos Lucky Blocks in the Creative tab.
 - **Unified Built-in Generator (`procedural_lucky_blocks:default`)** (hot-reloadable via `/reload`):
@@ -74,7 +75,7 @@ Ready to drop into any world right away:
 - `/procedurallucky trigger [luck] [chaos_level] [seed_or_code]` — Execute a procedural roll immediately.
 - `/procedurallucky give <targets> [luck] [count] [seed_or_code]` — Give Chaos Lucky Blocks (optionally pre-seeded).
 - `/procedurallucky give_seeded <targets> <seed_or_code> [count]` — Give Chaos Lucky Blocks pinned to a specific Roll Code.
-- `/procedurallucky config ...` — Inspect or edit settings (`algorithm <id>`, `chaos <1..5>`, `stages <min> <max>`, `luck_influence <0..200>`, `chat_seed`, `griefing`, `bosses`, `reset`).
+- `/procedurallucky config ...` — Inspect or edit settings (`algorithm <id>`, `chaos <1..5>`, `stages <min> <max>`, `luck_influence <0..200>`, `natural_gen <true|false>`, `chat_seed`, `griefing`, `bosses`, `reset`).
 
 ---
 

@@ -189,6 +189,15 @@ public final class ProceduralLuckyCommand {
 													ctx.getSource().sendSuccess(() -> Component.literal("Set allow bosses: " + s.allowBosses), false);
 													return 1;
 												})))
+								.then(literal("natural_gen")
+										.then(argument("enabled", BoolArgumentType.bool())
+												.executes(ctx -> {
+													ProceduralGeneratorSettings s = ProceduralGeneratorSettings.get();
+													s.naturalGeneration = BoolArgumentType.getBool(ctx, "enabled");
+													ProceduralGeneratorSettings.save();
+													ctx.getSource().sendSuccess(() -> Component.literal("Set natural world generation: " + s.naturalGeneration), false);
+													return 1;
+												})))
 								.then(literal("algorithm")
 										.then(argument("algorithm_id", StringArgumentType.greedyString())
 												.suggests(ALGORITHM_SUGGESTIONS)
@@ -555,6 +564,7 @@ public final class ProceduralLuckyCommand {
 						+ ", twistChance=" + s.twistChancePercent + "%"
 						+ ", griefing=" + s.allowGriefing
 						+ ", bosses=" + s.allowBosses
+						+ ", naturalGen=" + s.naturalGeneration
 						+ ", chatSeed=" + s.sendSeedToChat
 						+ ", timing=" + s.timingPattern
 		).withStyle(ChatFormatting.AQUA), false);

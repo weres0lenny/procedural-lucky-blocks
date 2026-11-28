@@ -3,7 +3,7 @@
 	"id": "procedural_lucky_blocks",
 	"version": "${version}",
 	"name": "Procedural Lucky Blocks",
-	"description": "Standalone Fabric 26.3 Lucky Block mod powered by reloadable datapack generator algorithms, live registry discovery, Mod Menu configuration, and a player-friendly Seed Decipherer.",
+	"description": "Standalone Fabric 26.3 Lucky Block mod powered by reloadable datapack generator algorithms, live registry discovery, data-driven recipes & worldgen, Mod Menu configuration, and a player-friendly Seed Decipherer.",
 	"authors": [
 		"weres0lenny"
 	],

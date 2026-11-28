@@ -1,0 +1,33 @@
+{
+  "type": "procedural_lucky_blocks:natural_chaos_lucky_block",
+  "shrine_chance": 0.30,
+  "min_luck": -35,
+  "max_luck": 35,
+  "neutral_luck_chance": 0.60,
+  "shrine_styles": [
+    {
+      "base": "minecraft:stone_bricks",
+      "pillar": "minecraft:stone_brick_wall",
+      "slab": "minecraft:stone_brick_slab",
+      "accent": "minecraft:chiseled_stone_bricks"
+    },
+    {
+      "base": "minecraft:quartz_block",
+      "pillar": "minecraft:quartz_pillar",
+      "slab": "minecraft:quartz_slab",
+      "accent": "minecraft:chiseled_quartz_block"
+    },
+    {
+      "base": "minecraft:deepslate_bricks",
+      "pillar": "minecraft:deepslate_brick_wall",
+      "slab": "minecraft:deepslate_brick_slab",
+      "accent": "minecraft:chiseled_deepslate"
+    },
+    {
+      "base": "minecraft:sandstone",
+      "pillar": "minecraft:sandstone_wall",
+      "slab": "minecraft:sandstone_slab",
+      "accent": "minecraft:chiseled_sandstone"
+    }
+  ]
+}

@@ -378,3 +378,20 @@ public static final MapCodec<HealBurstEffect> HEAL_BURST = ProceduralCustomRegis
 ```
 
 Java mods can also call `ProceduralCustomRegistry.registerArchetype(id, customArchetype)` and `ProceduralCustomRegistry.registerTwist(id, customTwist)` to contribute default procedural stages/twists programmatically (datapack entries with the same ID override Java defaults cleanly on `/reload`).
+
+---
+
+## 6. Natural World Generation (`worldgen/` & `fabric/biome_modifier/`)
+
+Natural Overworld surface generation is **ON by default** (`naturalGeneration = true` in `config/procedural_lucky_blocks.json`, toggleable via **Mod Menu → Natural World Gen** or `/procedurallucky config natural_gen <true|false>`) and is completely configurable via three datapack files:
+
+1. **Feature (`data/procedural_lucky_blocks/worldgen/feature/natural_chaos_lucky_block.json`)**:
+   - `type`: `"procedural_lucky_blocks:natural_chaos_lucky_block"`
+   - `shrine_chance` (`0.0..1.0`, default `0.30`): chance to generate a compact 3x3 decorative shrine instead of a standalone Chaos Lucky Block (desert sand/terracotta prefers sandstone styles).
+   - `min_luck` / `max_luck` (`-100..100`, defaults `-35..35`): Luck range for naturally spawned blocks.
+   - `neutral_luck_chance` (`0.0..1.0`, default `0.60`): probability a spawned block rolls `0` Luck instead of sampling `[min_luck, max_luck]`.
+   - `shrine_styles`: list of `{ "base", "pillar", "slab", "accent" }` block IDs (default includes Stone Brick, Quartz, Deepslate, and Sandstone).
+2. **Placed Feature (`data/procedural_lucky_blocks/worldgen/placed_feature/natural_chaos_lucky_block.json`)**:
+   - Controls chunk rarity (`minecraft:rarity_filter`, default `"chance": 96`), surface heightmap (`MOTION_BLOCKING_NO_LEAVES`), and biome filter.
+3. **Fabric Biome Modifier (`data/procedural_lucky_blocks/fabric/biome_modifier/add_natural_chaos_lucky_block.json`)**:
+   - Uses `"type": "fabric:add_features"` on `"#minecraft:is_overworld"` at `"step": "surface_structures"`. Override this file with `"type": "fabric:none"` to disable worldgen completely via datapack.

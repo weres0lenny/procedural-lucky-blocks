@@ -287,11 +287,15 @@ public class ProceduralConfigScreen extends Screen {
 				.withTooltip(v -> Tooltip.create(Component.literal("Applies to custom datapacks with scripted minigames, mimic containers, or reactive traps (unused in the default vanilla generator).")))
 				.create(rightX, rowY, colW, 18, Component.literal("Interactive Challenges"), (b, val) -> this.workingSettings.allowInteractiveChallenges = val));
 
-		// Row 9: Fixed Seed Override
+		// Row 9: Natural World Gen + Fixed Seed Override
 		rowY += stepY + 1;
-		this.fixedSeedBox = new EditBox(this.font, leftX + 100, rowY, colW * 2 + gap - 100, 18, Component.literal("Fixed Seed Override"));
+		this.addRenderableWidget(CycleButton.onOffBuilder(this.workingSettings.naturalGeneration)
+				.withTooltip(v -> Tooltip.create(Component.literal("Naturally generates rare Chaos Lucky Blocks and small shrines on the Overworld surface in newly generated chunks. Takes effect immediately.")))
+				.create(leftX, rowY, colW, 18, Component.literal("Natural World Gen"), (b, val) -> this.workingSettings.naturalGeneration = val));
+
+		this.fixedSeedBox = new EditBox(this.font, rightX + 62, rowY, colW - 62, 18, Component.literal("Fixed Seed Override"));
 		this.fixedSeedBox.setMaxLength(64);
-		this.fixedSeedBox.setHint(Component.literal("Optional fixed seed (blank = random every opening)"));
+		this.fixedSeedBox.setHint(Component.literal("Fixed seed (optional)"));
 		this.fixedSeedBox.setTooltip(Tooltip.create(Component.literal("Optional hex (#A3F91C8B), decimal number, or text seed to force every opened block to replay the exact same roll. Leave blank for random.")));
 		this.fixedSeedBox.setValue(this.fixedSeedDraft);
 		this.fixedSeedBox.setResponder(text -> {
@@ -642,9 +646,9 @@ public class ProceduralConfigScreen extends Screen {
 		graphics.centeredText(this.font, this.title, this.width / 2, 6, 0xFFE599FF);
 
 		if (this.activeTab == Tab.SETTINGS) {
-			int leftX = this.width / 2 - 196;
+			int fixedSeedX = this.fixedSeedBox != null ? this.fixedSeedBox.getX() - 62 : this.width / 2 + 6;
 			int fixedSeedY = this.fixedSeedBox != null ? this.fixedSeedBox.getY() + 5 : 200;
-			graphics.text(this.font, "Fixed Seed:", leftX, fixedSeedY, 0xFFE8E8F0);
+			graphics.text(this.font, "Fixed Seed:", fixedSeedX, fixedSeedY, 0xFFE8E8F0);
 			if (!this.statusNote.isEmpty()) {
 				graphics.centeredText(this.font, this.statusNote, this.width / 2, this.height - 38, 0xFF70F57A);
 			}
