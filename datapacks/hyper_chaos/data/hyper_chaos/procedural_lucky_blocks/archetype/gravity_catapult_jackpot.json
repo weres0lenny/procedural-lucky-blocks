@@ -1,0 +1,101 @@
+{
+  "display_name": "Gravity Catapult Jackpot",
+  "description": "Triggers zero-gravity launch, bouncy shockwaves, and {chaos+3} Skybound {primary_item_name} drops",
+  "category": "physics",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:message",
+      "text": { "text": "GRAVITY OVERRIDE INITIALIZED!", "color": "aqua", "bold": true },
+      "overlay": true
+    },
+    {
+      "type": "procedural_lucky_blocks:sound",
+      "sound": "minecraft:entity.wind_charge.wind_burst",
+      "volume": 1.2,
+      "pitch": 0.9
+    },
+    {
+      "type": "procedural_lucky_blocks:particles",
+      "particle": "{particle}",
+      "count": "{chaos*6}",
+      "spread": 1.4,
+      "speed": 0.12
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "gravity",
+      "amount": -0.65,
+      "operation": "add_multiplied_base",
+      "duration_ticks": "{chaos*30+100}",
+      "target": "all_nearby",
+      "radius": 10.0,
+      "anchor": "block"
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "bounciness",
+      "amount": 0.85,
+      "operation": "add_value",
+      "duration_ticks": "{chaos*30+100}",
+      "target": "all_nearby",
+      "radius": 10.0,
+      "anchor": "block"
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "safe_fall_distance",
+      "amount": 20.0,
+      "operation": "add_value",
+      "duration_ticks": "{chaos*30+100}",
+      "target": "all_nearby",
+      "radius": 10.0,
+      "anchor": "block"
+    },
+    {
+      "type": "procedural_lucky_blocks:gravity_well",
+      "mode": "anti_gravity",
+      "radius": 9.0,
+      "strength": 0.35,
+      "duration_ticks": "{chaos*15+45}",
+      "particle": "{particle}"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 14,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:block_fountain",
+            "palette": ["{primary_block}", "{secondary_block}", "{accent_block}"],
+            "count": "{chaos*3+6}",
+            "pattern": "spiral",
+            "speed": 0.85,
+            "hurt_entities": false,
+            "float_momentarily": true
+          },
+          {
+            "type": "procedural_lucky_blocks:cursed_loot_drop",
+            "items": ["{primary_item}", "{secondary_item}"],
+            "enchantment": "{enchantment}",
+            "enchant_level": "{chaos}",
+            "count": "{chaos+3}",
+            "glider": true,
+            "custom_name": "Skybound {primary_item_name}",
+            "lore": "Launched by {title}",
+            "launch_pattern": "fountain"
+          }
+        ]
+      }
+    }
+  ]
+}

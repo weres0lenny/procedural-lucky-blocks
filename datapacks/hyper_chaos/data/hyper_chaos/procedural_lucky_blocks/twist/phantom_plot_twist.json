@@ -1,0 +1,55 @@
+{
+  "display_name": "Phantom Plot Twist",
+  "description": "Fools you with a beat of silence, then erupts with warden heartbeats, phantom pranks, a repulsor blast, and Plot Twist loot",
+  "timing": "post",
+  "griefing": false,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 16,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:sound",
+            "sound": "minecraft:entity.warden.heartbeat",
+            "volume": 1.2,
+            "pitch": 0.85
+          },
+          {
+            "type": "procedural_lucky_blocks:world_anomaly",
+            "anomaly_kind": "phantom_prank",
+            "duration_ticks": 120,
+            "palette": ["{primary_block}"],
+            "particle": "{particle}",
+            "anchor": "player"
+          },
+          {
+            "type": "procedural_lucky_blocks:gravity_well",
+            "mode": "repulsor",
+            "radius": 8.0,
+            "strength": 0.35,
+            "duration_ticks": 40,
+            "particle": "{particle}"
+          },
+          {
+            "type": "procedural_lucky_blocks:cursed_loot_drop",
+            "items": ["{secondary_item}"],
+            "enchantment": "{secondary_enchantment}",
+            "enchant_level": "{chaos}",
+            "count": 2,
+            "custom_name": "Plot Twist {secondary_item_name}",
+            "lore": "Encore of {title}",
+            "launch_pattern": "pinata"
+          }
+        ]
+      }
+    }
+  ]
+}

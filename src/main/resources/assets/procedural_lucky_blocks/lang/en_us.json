@@ -1,0 +1,8 @@
+{
+  "itemGroup.procedural_lucky_blocks.main": "Procedural Lucky Blocks",
+  "block.procedural_lucky_blocks.chaos_lucky_block": "Chaos Lucky Block",
+  "item.procedural_lucky_blocks.chaos_lucky_block": "Chaos Lucky Block",
+  "tooltip.procedural_lucky_blocks.algorithm": "Generator: %s",
+  "tooltip.procedural_lucky_blocks.luck": "Luck: %s",
+  "tooltip.procedural_lucky_blocks.seed": "Seed: %s"
+}

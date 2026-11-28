@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "procedural_lucky_blocks:block/chaos_lucky_block"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "display_name": "Dimensional Rift Beacon",
+  "description": "Carves a {primary_block_name} ritual ring and raises a floating {primary_item_name} crystal display",
+  "timing": "pre",
+  "griefing": true,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:block_transmute",
+      "palette": ["{primary_block}", "{accent_block}"],
+      "pattern": "ring",
+      "radius": 5,
+      "replace_non_solid": false
+    },
+    {
+      "type": "procedural_lucky_blocks:vanilla_spectacle",
+      "spectacle_mode": "display_sculpture",
+      "count": 4,
+      "primary_color": "{primary_color}",
+      "secondary_color": "{secondary_color}",
+      "firework_shape": "{firework_shape}",
+      "blocks": ["{primary_block}", "{secondary_block}"],
+      "display_item": "{primary_item}"
+    }
+  ]
+}

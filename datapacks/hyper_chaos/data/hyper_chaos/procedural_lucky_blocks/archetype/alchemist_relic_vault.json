@@ -1,0 +1,74 @@
+{
+  "display_name": "Alchemist Relic Vault",
+  "description": "Forges a {title} Totem, Hyper {secondary_item_name}, trimmed armor, and a {secondary_color} Shulker Box",
+  "category": "items",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -20,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:run_function",
+      "function": "hyper_chaos:vault_fanfare",
+      "tag": false
+    },
+    {
+      "type": "procedural_lucky_blocks:component_relic",
+      "relic_mode": "totem_relic",
+      "base_item": "{primary_item}",
+      "enchantments": ["{enchantment}", "{secondary_enchantment}"],
+      "enchant_level": "{chaos}",
+      "effects": ["{mob_effect}"],
+      "primary_color": "{primary_color}",
+      "custom_name": "{title} Totem"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 10,
+      "effect": {
+        "type": "procedural_lucky_blocks:component_relic",
+        "relic_mode": "attribute_tool",
+        "base_item": "{secondary_item}",
+        "enchantments": ["{enchantment}"],
+        "enchant_level": "{chaos}",
+        "attribute": "{theme_attribute}",
+        "attribute_delta": 0.45,
+        "attribute_op": "add_multiplied_base",
+        "custom_name": "Hyper {secondary_item_name}"
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 20,
+      "effect": {
+        "type": "procedural_lucky_blocks:component_relic",
+        "relic_mode": "trimmed_gear",
+        "base_item": "minecraft:leather_chestplate",
+        "enchantments": ["{secondary_enchantment}"],
+        "enchant_level": "{chaos}",
+        "primary_color": "{primary_color}",
+        "trim_ids": ["{trim_pattern}", "{trim_material}"],
+        "custom_name": "{primary_block_name} Vestment"
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 30,
+      "effect": {
+        "type": "procedural_lucky_blocks:vanilla_stash",
+        "stash_mode": "shulker_box_drop",
+        "primary_color": "{secondary_color}",
+        "items": ["{primary_item}", "{secondary_item}"],
+        "block": "{primary_block}",
+        "enchantment": "{enchantment}",
+        "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+        "allow_place_blocks": false
+      }
+    }
+  ]
+}

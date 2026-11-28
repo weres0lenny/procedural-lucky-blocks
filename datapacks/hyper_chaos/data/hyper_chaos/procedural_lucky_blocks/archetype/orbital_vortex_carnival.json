@@ -1,0 +1,74 @@
+{
+  "display_name": "Orbital Vortex Carnival",
+  "description": "Swirls XP bottles and {mob_effect_name} potion showers around a sky-launching carnival pulse",
+  "category": "anomalies",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:gravity_well",
+      "mode": "orbital_swirl",
+      "radius": 10.0,
+      "strength": 0.28,
+      "duration_ticks": "{chaos*15+60}",
+      "particle": "{particle}"
+    },
+    {
+      "type": "procedural_lucky_blocks:projectile_barrage",
+      "projectile_kind": "xp_bottle",
+      "pattern": "fountain_geyser",
+      "count": "{chaos*3+6}",
+      "speed": 0.85
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 10,
+      "effect": {
+        "type": "procedural_lucky_blocks:vanilla_spectacle",
+        "spectacle_mode": "potion_shower",
+        "count": "{chaos+3}",
+        "primary_color": "{primary_color}",
+        "secondary_color": "{secondary_color}",
+        "firework_shape": "{firework_shape}",
+        "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+        "display_item": "{primary_item}"
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 24,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:entity_mutator",
+            "mutation_kind": "sky_launch",
+            "radius": 9.0,
+            "prop_item": "{primary_item}",
+            "mob_effect": "{mob_effect}"
+          },
+          {
+            "type": "procedural_lucky_blocks:explode",
+            "power": 0.0,
+            "fire": false,
+            "block_interaction": "none"
+          },
+          {
+            "type": "procedural_lucky_blocks:particles",
+            "particle": "minecraft:explosion_emitter",
+            "count": 2,
+            "spread": 0.6,
+            "speed": 0.1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "display_name": "Aftershock Cascade",
+  "description": "Triggers {chaos+2} firework shockwave rings, an XP bottle geyser, and an Aftershock Brew",
+  "timing": "post",
+  "griefing": false,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:chain_reaction",
+      "wave_effect": "fireworks",
+      "waves": "{chaos+2}",
+      "interval_ticks": 6,
+      "radius_step": 1.9,
+      "block": "{primary_block}",
+      "particle": "{particle}",
+      "sound": "{sound}"
+    },
+    {
+      "type": "procedural_lucky_blocks:projectile_barrage",
+      "projectile_kind": "xp_bottle",
+      "pattern": "fountain_geyser",
+      "count": "{chaos*2+4}",
+      "speed": 0.85
+    },
+    {
+      "type": "procedural_lucky_blocks:component_relic",
+      "relic_mode": "custom_brew",
+      "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+      "primary_color": "{primary_color}",
+      "custom_name": "Aftershock Brew"
+    }
+  ]
+}

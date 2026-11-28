@@ -1,0 +1,73 @@
+{
+  "display_name": "Meteor Alchemy Barrage",
+  "description": "Calls down lightning, {chaos+3} sky fireballs, falling {primary_block_name} rain, and wind shockwaves",
+  "category": "physics",
+  "griefing": true,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 50,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:weather_and_sky",
+      "weather": "thunder",
+      "duration_ticks": 600,
+      "lightning_count": "{chaos}"
+    },
+    {
+      "type": "procedural_lucky_blocks:projectile_barrage",
+      "projectile_kind": "fireball",
+      "pattern": "sky_meteor",
+      "count": "{chaos+3}",
+      "speed": 0.9
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 12,
+      "effect": {
+        "type": "procedural_lucky_blocks:block_fountain",
+        "palette": ["{primary_block}", "{secondary_block}"],
+        "count": "{chaos*3+5}",
+        "pattern": "rain",
+        "speed": 0.75,
+        "hurt_entities": true,
+        "float_momentarily": false,
+        "anchor": "block",
+        "offset": [0, 6, 0]
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 24,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:chain_reaction",
+            "wave_effect": "wind_charge",
+            "waves": "{chaos+2}",
+            "interval_ticks": 6,
+            "radius_step": 1.8,
+            "block": "{primary_block}",
+            "particle": "{particle}",
+            "sound": "{sound}"
+          },
+          {
+            "type": "procedural_lucky_blocks:lingering_zone",
+            "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+            "count": 2,
+            "radius": 3.5,
+            "duration_ticks": 160,
+            "amplifier": "{chaos-1}",
+            "particle": "{particle}",
+            "pattern": "ring"
+          }
+        ]
+      }
+    }
+  ]
+}

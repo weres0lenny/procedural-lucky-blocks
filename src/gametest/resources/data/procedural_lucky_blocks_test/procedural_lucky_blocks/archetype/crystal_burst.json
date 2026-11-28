@@ -1,0 +1,33 @@
+{
+  "display_name": "{primary_block_name} Crystal Burst",
+  "description": "Triggers a themed burst from {primary_block_name} using custom datapack effects",
+  "category": "items",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": [],
+  "auto_weight": 0,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:sequence",
+      "effects": [
+        {
+          "type": "procedural_lucky_blocks:particles",
+          "particle": "minecraft:end_rod",
+          "count": "{chaos*4}"
+        },
+        {
+          "type": "procedural_lucky_blocks:cursed_loot_drop",
+          "items": ["{primary_item}"],
+          "count": 2,
+          "custom_name": "{primary_block_name} Crystal",
+          "launch_pattern": "ring"
+        }
+      ]
+    }
+  ]
+}

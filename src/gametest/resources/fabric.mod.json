@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "procedural_lucky_blocks_test",
+  "version": "1.0.0",
+  "name": "Procedural Lucky Blocks GameTests",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.proceduralluckyblocks.gametest.ProceduralLuckyBlocksGameTests"
+    ]
+  },
+  "depends": {
+    "procedural_lucky_blocks": "*"
+  }
+}

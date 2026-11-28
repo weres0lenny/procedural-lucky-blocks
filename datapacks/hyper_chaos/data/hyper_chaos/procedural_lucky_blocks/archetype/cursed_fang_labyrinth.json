@@ -1,0 +1,71 @@
+{
+  "display_name": "Cursed Fang Labyrinth",
+  "description": "Etches a {primary_block_name} spiral floor with evoker fangs, lingering mists, and a tipped arrow ring",
+  "category": "effects",
+  "griefing": true,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 25,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:block_transmute",
+      "palette": ["{primary_block}", "{accent_block}"],
+      "pattern": "spiral",
+      "radius": "{chaos+3}",
+      "replace_non_solid": false
+    },
+    {
+      "type": "procedural_lucky_blocks:projectile_barrage",
+      "projectile_kind": "evoker_fangs",
+      "pattern": "evoker_fang_lines",
+      "count": "{chaos*2+6}",
+      "speed": 0.9
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 12,
+      "effect": {
+        "type": "procedural_lucky_blocks:lingering_zone",
+        "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+        "count": "{chaos}",
+        "radius": 3.0,
+        "duration_ticks": 180,
+        "amplifier": "{chaos-1}",
+        "particle": "{particle}",
+        "pattern": "ring"
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 24,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:vanilla_spectacle",
+            "spectacle_mode": "tipped_arrow_ring",
+            "count": "{chaos*2+6}",
+            "primary_color": "{primary_color}",
+            "secondary_color": "{secondary_color}",
+            "effects": ["{mob_effect}"]
+          },
+          {
+            "type": "procedural_lucky_blocks:cursed_loot_drop",
+            "items": ["{primary_item}"],
+            "enchantment": "{enchantment}",
+            "enchant_level": "{chaos}",
+            "count": "{chaos+1}",
+            "custom_name": "Fang-Forged {primary_item_name}",
+            "lore": "Survived {title}",
+            "launch_pattern": "pinata"
+          }
+        ]
+      }
+    }
+  ]
+}

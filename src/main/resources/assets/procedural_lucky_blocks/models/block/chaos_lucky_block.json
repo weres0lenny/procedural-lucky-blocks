@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "procedural_lucky_blocks:block/chaos_lucky_block"
+  }
+}

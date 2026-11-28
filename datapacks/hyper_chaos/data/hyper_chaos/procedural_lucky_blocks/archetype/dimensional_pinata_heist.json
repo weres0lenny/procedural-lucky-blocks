@@ -1,0 +1,77 @@
+{
+  "display_name": "Dimensional Pinata Heist",
+  "description": "Unleashes {chaos+3} mini glowing {primary_entity_name} wearing {secondary_item_name}, then drops a {title} Boss totem",
+  "category": "entities",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:mob_swarm",
+      "entities": ["{primary_entity}", "{secondary_entity}"],
+      "formation": "tiny_swarm",
+      "count": "{chaos+3}",
+      "scale": 0.55,
+      "glowing": true,
+      "gear_item": "{primary_item}",
+      "enchantment": "{enchantment}",
+      "mob_effect": "{mob_effect}"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 8,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:entity_mutator",
+            "mutation_kind": "funny_hats",
+            "radius": 10.0,
+            "prop_item": "{secondary_item}"
+          },
+          {
+            "type": "procedural_lucky_blocks:entity_mutator",
+            "mutation_kind": "pinata_curse",
+            "radius": 10.0,
+            "prop_item": "{primary_item}"
+          }
+        ]
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 18,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:mob_totem",
+            "entities": ["{secondary_entity}", "{primary_entity}"],
+            "base_scale": 1.35,
+            "glowing": true,
+            "armored": true,
+            "gear_item": "{primary_item}",
+            "enchantment": "{secondary_enchantment}",
+            "potion_effect": "{secondary_mob_effect}",
+            "totem_title": "{title} Boss"
+          },
+          {
+            "type": "procedural_lucky_blocks:vanilla_spectacle",
+            "spectacle_mode": "firework_salute",
+            "count": "{chaos+2}",
+            "primary_color": "{primary_color}",
+            "secondary_color": "{secondary_color}",
+            "firework_shape": "{firework_shape}",
+            "display_item": "{primary_item}"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "D": "minecraft:dropper"
+  },
+  "pattern": [
+    "AGA",
+    "GDG",
+    "AGA"
+  ],
+  "result": {
+    "id": "procedural_lucky_blocks:chaos_lucky_block"
+  }
+}

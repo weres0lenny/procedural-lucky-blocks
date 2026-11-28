@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "procedural_lucky_blocks",
+	"version": "${version}",
+	"name": "Procedural Lucky Blocks",
+	"description": "Standalone Fabric 26.3 Lucky Block mod powered by reloadable datapack generator algorithms, live registry discovery, Mod Menu configuration, and a player-friendly Seed Decipherer.",
+	"authors": [
+		"weres0lenny"
+	],
+	"contact": {
+		"homepage": "https://github.com/weres0lenny/procedural-lucky-blocks",
+		"sources": "https://github.com/weres0lenny/procedural-lucky-blocks",
+		"issues": "https://github.com/weres0lenny/procedural-lucky-blocks/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/procedural_lucky_blocks/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.proceduralluckyblocks.ProceduralLuckyBlocks"
+		],
+		"modmenu": [
+			"com.proceduralluckyblocks.client.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": ">=21.0.0"
+	}
+}

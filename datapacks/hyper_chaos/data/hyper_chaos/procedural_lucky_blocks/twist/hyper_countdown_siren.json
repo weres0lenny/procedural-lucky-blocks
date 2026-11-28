@@ -1,0 +1,25 @@
+{
+  "display_name": "Hyper Countdown Siren",
+  "description": "Fires an overclocked warning pulse and turns nearby mobs into a bouncy {mob_effect_name} party",
+  "timing": "pre",
+  "griefing": false,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:run_function",
+      "function": "hyper_chaos:countdown_pulse",
+      "tag": false
+    },
+    {
+      "type": "procedural_lucky_blocks:entity_mutator",
+      "mutation_kind": "bouncy_party",
+      "radius": 10.0,
+      "mob_effect": "{mob_effect}"
+    }
+  ]
+}

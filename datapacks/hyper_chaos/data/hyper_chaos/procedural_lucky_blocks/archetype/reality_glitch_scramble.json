@@ -1,0 +1,88 @@
+{
+  "display_name": "Reality Glitch Scramble",
+  "description": "Scrambles your hotbar, shrinks and warps you repeatedly, then rewards Glitched {primary_item_name}",
+  "category": "tricks",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": true,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:run_function",
+      "function": "hyper_chaos:glitch_flash",
+      "tag": false,
+      "anchor": "block"
+    },
+    {
+      "type": "procedural_lucky_blocks:inventory_trick",
+      "mode": "shuffle_hotbar",
+      "novelty_item": "{secondary_item}",
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:position_swap",
+      "mode": "spin_dizzy",
+      "max_distance": 8.0,
+      "place_slime_pad": true,
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 15,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:inventory_trick",
+            "mode": "decoy_fountain",
+            "novelty_item": "{primary_item}",
+            "count": "{chaos*2+4}",
+            "anchor": "player"
+          },
+          {
+            "type": "procedural_lucky_blocks:temporary_attribute",
+            "attribute": "scale",
+            "amount": -0.45,
+            "operation": "add_multiplied_base",
+            "duration_ticks": "{chaos*25+100}",
+            "target": "player",
+            "anchor": "player"
+          }
+        ]
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 30,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:position_swap",
+            "mode": "random_blink",
+            "max_distance": 10.0,
+            "place_slime_pad": true,
+            "anchor": "player"
+          },
+          {
+            "type": "procedural_lucky_blocks:component_relic",
+            "relic_mode": "edible_relic",
+            "base_item": "{primary_item}",
+            "remainder_item": "{secondary_item}",
+            "enchantments": ["{enchantment}"],
+            "enchant_level": "{chaos}",
+            "effects": ["{mob_effect}", "{secondary_mob_effect}"],
+            "primary_color": "{primary_color}",
+            "custom_name": "Glitched {primary_item_name}",
+            "anchor": "player"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "display_name": "Cursed Casino Jackpot",
+  "description": "Spins a {primary_block_name} roulette wheel, spawns a trapped mimic barrel, then celebrates with a dyed bundle",
+  "category": "tricks",
+  "griefing": true,
+  "combat_blocked": true,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:message",
+      "text": { "text": "SPINNING THE CHAOS WHEEL...", "color": "gold", "bold": true },
+      "overlay": true
+    },
+    {
+      "type": "procedural_lucky_blocks:lucky_roulette",
+      "preview_blocks": ["{primary_block}", "{secondary_block}", "{accent_block}", "minecraft:emerald_block"],
+      "final_payoff": "jackpot_loot",
+      "payoff_block": "{primary_block}",
+      "payoff_item": "{primary_item}",
+      "payoff_entity": "{primary_entity}"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 10,
+      "effect": {
+        "type": "procedural_lucky_blocks:mimic_container",
+        "barrel": true,
+        "loot_items": ["{primary_item}", "{secondary_item}"],
+        "enchantment": "{enchantment}",
+        "trapped": true,
+        "trap_payoff": "wind_burst",
+        "trap_entity": "{primary_entity}",
+        "anchor": "block",
+        "offset": [2, 0, 0]
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 40,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:vanilla_stash",
+            "stash_mode": "dyed_bundle",
+            "primary_color": "{primary_color}",
+            "items": ["{primary_item}", "{secondary_item}"],
+            "block": "{primary_block}",
+            "enchantment": "{secondary_enchantment}",
+            "effects": ["{mob_effect}"],
+            "allow_place_blocks": false
+          },
+          {
+            "type": "procedural_lucky_blocks:vanilla_spectacle",
+            "spectacle_mode": "firework_salute",
+            "count": "{chaos+3}",
+            "primary_color": "{primary_color}",
+            "secondary_color": "{secondary_color}",
+            "firework_shape": "{firework_shape}",
+            "display_item": "{primary_item}"
+          }
+        ]
+      }
+    }
+  ]
+}

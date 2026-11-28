@@ -1,0 +1,70 @@
+{
+  "display_name": "Titan Colosseum Ambush",
+  "description": "Paints a checkerboard arena, summons {chaos+2} giant {primary_entity_name}, and arms a kill jackpot trap",
+  "category": "challenges",
+  "griefing": true,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": true,
+  "min_luck": -100,
+  "max_luck": 40,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:block_transmute",
+      "palette": ["{primary_block}", "{secondary_block}", "{accent_block}"],
+      "pattern": "checkerboard",
+      "radius": "{chaos+2}",
+      "replace_non_solid": false
+    },
+    {
+      "type": "procedural_lucky_blocks:mob_swarm",
+      "entities": ["{primary_entity}", "{secondary_entity}"],
+      "formation": "ambush_ring",
+      "count": "{chaos+2}",
+      "scale": 1.55,
+      "glowing": true,
+      "gear_item": "{primary_item}",
+      "enchantment": "{enchantment}",
+      "mob_effect": "{mob_effect}"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 12,
+      "effect": {
+        "type": "procedural_lucky_blocks:reactive_trap",
+        "trigger_kind": "on_mob_death",
+        "duration_ticks": 300,
+        "trigger_entity": "{primary_entity}",
+        "payoff_kind": "loot_jackpot",
+        "payoff_item": "{primary_item}",
+        "payoff_entity": "{secondary_entity}"
+      }
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 20,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:temporary_attribute",
+            "attribute": "attack_knockback",
+            "amount": 3.5,
+            "operation": "add_value",
+            "duration_ticks": 260,
+            "target": "player",
+            "anchor": "player"
+          },
+          {
+            "type": "procedural_lucky_blocks:message",
+            "text": { "text": "Defeat a Titan for the Jackpot!", "color": "red", "bold": true },
+            "overlay": true
+          }
+        ]
+      }
+    }
+  ]
+}

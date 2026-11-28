@@ -1,0 +1,111 @@
+{
+  "display_name": "Hyper Chaos: Custom Showcase",
+  "description": "Draws exclusively from the 12 Hyper Chaos custom datapack archetypes and 6 custom pre/post twists across escalating themes.",
+  "rng": {
+    "salt_with_luck": true,
+    "luck_salt_multiplier": -7046029254386353131
+  },
+  "luck_rules": {
+    "threshold": 10,
+    "blocks":   { "lucky_base": 0.40, "lucky_slope": 0.55, "unlucky_base": 0.40, "unlucky_slope": 0.55, "max_chance": 0.92 },
+    "items":    { "lucky_base": 0.40, "lucky_slope": 0.55, "unlucky_base": 0.40, "unlucky_slope": 0.55, "max_chance": 0.92 },
+    "entities": { "lucky_base": 0.45, "lucky_slope": 0.50, "unlucky_base": 0.45, "unlucky_slope": 0.50, "max_chance": 0.92 },
+    "effects":  { "lucky_base": 0.45, "lucky_slope": 0.50, "unlucky_base": 0.45, "unlucky_slope": 0.50, "max_chance": 0.92 },
+    "boss_threshold": -45,
+    "boss_chance": 0.22,
+    "gear_chance": 0.30,
+    "consumable_chance": 0.30,
+    "weird_effect_chance": 0.50
+  },
+  "selection": {
+    "use_signature_pools": true,
+    "roll_contrast_theme": true,
+    "default_personality_bias_percent": 70,
+    "roll_extended_theme": true
+  },
+  "palette_strategies": [
+    { "id": "escalating_chaos", "weight": 4 },
+    { "id": "dual_contrast", "weight": 2 }
+  ],
+  "spatial_patterns": ["point", "ring", "spiral", "grid", "tower", "scatter"],
+  "timing_patterns": ["instant", "countdown_drama", "wave_barrage", "echo_delay", "escalating_chain"],
+  "stage_rules": {
+    "bonus_stage_min_chaos": 2,
+    "bonus_stage_chance": 0.65,
+    "allow_duplicate_archetypes": false,
+    "archetypes": [
+      { "id": "hyper_chaos:gravity_catapult_jackpot", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:dimensional_pinata_heist", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:prism_shrine_overdrive", "weight": 2, "griefing": true, "combat_blocked": true, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:reality_glitch_scramble", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": true, "interactive_challenge": false },
+      { "id": "hyper_chaos:meteor_alchemy_barrage", "weight": 2, "griefing": true, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:cursed_casino_jackpot", "weight": 3, "griefing": true, "combat_blocked": true, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:orbital_vortex_carnival", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:alchemist_relic_vault", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:titan_colosseum_ambush", "weight": 2, "griefing": true, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": true },
+      { "id": "hyper_chaos:sonic_boing_apocalypse", "weight": 3, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:redstone_rave_convoy", "weight": 2, "griefing": true, "combat_blocked": true, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "hyper_chaos:cursed_fang_labyrinth", "weight": 2, "griefing": true, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false }
+    ],
+    "fallback_archetypes": ["cursed_loot", "component_relic", "vanilla_spectacle"],
+    "attributes": [
+      { "name": "scale", "good_delta": 0.65, "chaotic_delta": -0.65, "operation": "add_multiplied_base" },
+      { "name": "gravity", "good_delta": -0.65, "chaotic_delta": 1.10, "operation": "add_multiplied_base" },
+      { "name": "bounciness", "good_delta": 0.85, "chaotic_delta": 0.95, "operation": "add_value" },
+      { "name": "jump_strength", "good_delta": 0.95, "chaotic_delta": 1.50, "operation": "add_multiplied_base" },
+      { "name": "movement_speed", "good_delta": 0.65, "chaotic_delta": -0.45, "operation": "add_multiplied_base" },
+      { "name": "step_height", "good_delta": 2.0, "chaotic_delta": 3.0, "operation": "add_value" },
+      { "name": "block_interaction_range", "good_delta": 5.0, "chaotic_delta": -1.5, "operation": "add_value" },
+      { "name": "entity_interaction_range", "good_delta": 4.5, "chaotic_delta": -1.2, "operation": "add_value" },
+      { "name": "attack_knockback", "good_delta": 3.5, "chaotic_delta": 5.5, "operation": "add_value" },
+      { "name": "mining_efficiency", "good_delta": 8.0, "chaotic_delta": -0.5, "operation": "add_value" },
+      { "name": "friction_modifier", "good_delta": -0.20, "chaotic_delta": -0.35, "operation": "add_value" },
+      { "name": "camera_distance", "good_delta": 2.5, "chaotic_delta": 4.0, "operation": "add_value" },
+      { "name": "safe_fall_distance", "good_delta": 16.0, "chaotic_delta": -1.5, "operation": "add_value" }
+    ],
+    "tuning": {
+      "structure_template_chance": 0.45,
+      "glider_base_chance": 0.18,
+      "glider_luck_slope": 0.30,
+      "attribute_luck_mode": "continuous",
+      "fountain_hurt_mode": "tiered",
+      "transmute_patterns": ["floor", "sphere", "checkerboard", "spiral", "ring"],
+      "fountain_patterns": ["fountain", "ring", "spiral", "rain"],
+      "gravity_modes": ["vortex", "anti_gravity", "orbital_swirl", "repulsor"],
+      "warp_modes": ["random_blink", "sky_drop", "swap_nearest_entity", "spin_dizzy"],
+      "inventory_modes": ["shuffle_hotbar", "funny_hat", "decoy_fountain"],
+      "anomaly_kinds": ["midas_footsteps", "spring_trail", "item_magnet_storm", "gravity_pulse", "phantom_prank"],
+      "challenge_kinds": ["dont_touch_floor", "break_the_core", "freeze_statue", "hot_potato_run"],
+      "entity_mutations": ["shrink_frenzy", "titan_growth", "bouncy_party", "pinata_curse", "sky_launch", "funny_hats"]
+    }
+  },
+  "twist_rules": {
+    "max_twists": 3,
+    "second_twist_min_chaos": 1,
+    "second_twist_chance_multiplier": 0.75,
+    "delay_min_ticks": 12,
+    "delay_span_ticks": 22,
+    "fallback_twist": "firework_finale",
+    "griefing_remap_to_fallback": false,
+    "entries": [
+      { "id": "hyper_chaos:quantum_shrink_opener", "weight": 2, "griefing": false, "combat_blocked": false },
+      { "id": "hyper_chaos:hyper_countdown_siren", "weight": 2, "griefing": false, "combat_blocked": false },
+      { "id": "hyper_chaos:dimensional_rift_beacon", "weight": 2, "griefing": true, "combat_blocked": false },
+      { "id": "hyper_chaos:aftershock_cascade", "weight": 2, "griefing": false, "combat_blocked": false },
+      { "id": "hyper_chaos:phantom_plot_twist", "weight": 2, "griefing": false, "combat_blocked": false },
+      { "id": "hyper_chaos:sky_drop_encore", "weight": 2, "griefing": false, "combat_blocked": false }
+    ]
+  },
+  "title_rules": {
+    "adjectives": [
+      "Overclocked", "Singularity", "Glitchy", "Paradox", "Cataclysmic", "Hyper",
+      "Bedazzled", "Unchained", "Cosmic", "Feral", "Turboboosted", "Fractured",
+      "Chromatic", "Temporal", "Multiverse", "Electrified"
+    ],
+    "nouns": [
+      "Overdrive", "Mayhem", "Singularity", "Pinata", "Catapult", "Carnival",
+      "Rift", "Jackpot", "Pandemonium", "Cascade", "Colosseum", "Paradox",
+      "Glitchstorm", "Spectacle", "Encore", "Anomaly"
+    ]
+  }
+}

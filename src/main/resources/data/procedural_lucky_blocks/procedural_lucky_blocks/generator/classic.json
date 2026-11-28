@@ -1,0 +1,151 @@
+{
+  "display_name": "Classic Procedural (v1 Default)",
+  "description": "Original v1 synthesis: unsalted luck odds (+/-20 threshold), unified palette, 12 stage archetypes across 10 categories, and up to 1 twist.",
+  "rng": {
+    "salt_with_luck": false,
+    "luck_salt_multiplier": -7046029254386353131
+  },
+  "luck_rules": {
+    "threshold": 20,
+    "blocks": {
+      "lucky_base": 0.65,
+      "lucky_slope": 0.0,
+      "unlucky_base": 0.55,
+      "unlucky_slope": 0.0,
+      "max_chance": 0.9
+    },
+    "items": {
+      "lucky_base": 0.65,
+      "lucky_slope": 0.0,
+      "unlucky_base": 0.55,
+      "unlucky_slope": 0.0,
+      "max_chance": 0.9
+    },
+    "entities": {
+      "lucky_base": 0.72,
+      "lucky_slope": 0.0,
+      "unlucky_base": 0.72,
+      "unlucky_slope": 0.0,
+      "max_chance": 0.9
+    },
+    "effects": {
+      "lucky_base": 0.75,
+      "lucky_slope": 0.0,
+      "unlucky_base": 0.7,
+      "unlucky_slope": 0.0,
+      "max_chance": 0.9
+    },
+    "boss_threshold": -50,
+    "boss_chance": 0.15,
+    "gear_chance": 0.25,
+    "consumable_chance": 0.25,
+    "weird_effect_chance": 0.35
+  },
+  "selection": {
+    "use_signature_pools": false,
+    "roll_contrast_theme": false,
+    "default_personality_bias_percent": 0
+  },
+  "palette_strategies": [
+    {
+      "id": "unified",
+      "weight": 1
+    }
+  ],
+  "spatial_patterns": [
+    "point",
+    "ring",
+    "spiral",
+    "grid",
+    "tower",
+    "scatter"
+  ],
+  "timing_patterns": [
+    "instant",
+    "countdown_drama",
+    "wave_barrage",
+    "echo_delay",
+    "escalating_chain"
+  ],
+  "stage_rules": {
+    "bonus_stage_min_chaos": 4,
+    "bonus_stage_chance": 0.5,
+    "allow_duplicate_archetypes": false,
+    "archetypes": [
+      { "id": "structure", "weight": 1, "griefing": true, "combat_blocked": true, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "block_transmute", "weight": 1, "griefing": true, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "mob_totem", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "cursed_loot", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "temp_attribute", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "block_fountain", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "gravity_well", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "position_swap", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "weather_sky", "weight": 1, "griefing": false, "combat_blocked": true, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "lingering_zone", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "chain_reaction", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": false, "interactive_challenge": false },
+      { "id": "inventory_trick", "weight": 1, "griefing": false, "combat_blocked": false, "inventory_trick": true, "interactive_challenge": false }
+    ],
+    "fallback_archetypes": [
+      "cursed_loot",
+      "temp_attribute",
+      "lingering_zone"
+    ],
+    "attributes": [
+      { "name": "scale", "good_delta": 0.35, "chaotic_delta": -0.55, "operation": "add_multiplied_base" },
+      { "name": "gravity", "good_delta": -0.55, "chaotic_delta": 0.85, "operation": "add_multiplied_base" },
+      { "name": "bounciness", "good_delta": 0.65, "chaotic_delta": 0.85, "operation": "add_value" },
+      { "name": "jump_strength", "good_delta": 0.65, "chaotic_delta": 1.15, "operation": "add_multiplied_base" },
+      { "name": "movement_speed", "good_delta": 0.45, "chaotic_delta": -0.35, "operation": "add_multiplied_base" },
+      { "name": "step_height", "good_delta": 1.5, "chaotic_delta": 2.5, "operation": "add_value" },
+      { "name": "block_interaction_range", "good_delta": 4.0, "chaotic_delta": -1.5, "operation": "add_value" },
+      { "name": "entity_interaction_range", "good_delta": 3.5, "chaotic_delta": -1.0, "operation": "add_value" },
+      { "name": "attack_knockback", "good_delta": 2.5, "chaotic_delta": 4.0, "operation": "add_value" },
+      { "name": "mining_efficiency", "good_delta": 6.0, "chaotic_delta": -0.4, "operation": "add_value" },
+      { "name": "friction_modifier", "good_delta": -0.15, "chaotic_delta": -0.25, "operation": "add_value" }
+    ],
+    "tuning": {
+      "structure_template_chance": 0.4,
+      "glider_base_chance": 0.25,
+      "glider_luck_slope": 0.0,
+      "attribute_luck_mode": "step",
+      "fountain_hurt_mode": "threshold",
+      "transmute_patterns": ["floor", "sphere", "checkerboard", "spiral", "ring"],
+      "fountain_patterns": ["fountain", "ring", "spiral", "rain"],
+      "gravity_modes": ["vortex", "anti_gravity", "orbital_swirl", "repulsor"],
+      "warp_modes": ["random_blink", "sky_drop", "swap_nearest_entity", "spin_dizzy"],
+      "inventory_modes": ["shuffle_hotbar", "funny_hat", "decoy_fountain"],
+      "anomaly_kinds": ["midas_footsteps", "spring_trail", "item_magnet_storm", "gravity_pulse", "phantom_prank"],
+      "challenge_kinds": ["dont_touch_floor", "break_the_core", "freeze_statue", "hot_potato_run"],
+      "entity_mutations": ["shrink_frenzy", "titan_growth", "bouncy_party", "pinata_curse", "sky_launch", "funny_hats"]
+    }
+  },
+  "twist_rules": {
+    "max_twists": 1,
+    "second_twist_min_chaos": 4,
+    "second_twist_chance_multiplier": 0.55,
+    "delay_min_ticks": 18,
+    "delay_span_ticks": 25,
+    "fallback_twist": "swirl_finale",
+    "griefing_remap_to_fallback": true,
+    "entries": [
+      { "id": "echo_mutation", "weight": 1, "griefing": false, "combat_blocked": false },
+      { "id": "fakeout_pause", "weight": 1, "griefing": false, "combat_blocked": false },
+      { "id": "pinata_guardian", "weight": 1, "griefing": false, "combat_blocked": false },
+      { "id": "arena_floor", "weight": 1, "griefing": true, "combat_blocked": false },
+      { "id": "swirl_finale", "weight": 1, "griefing": false, "combat_blocked": false },
+      { "id": "lucky_cascade", "weight": 1, "griefing": false, "combat_blocked": false }
+    ]
+  },
+  "title_rules": {
+    "adjectives": [
+      "Quantum", "Unstable", "Feral", "Cosmic", "Gilded", "Cursed", "Glitchy",
+      "Hyper", "Bouncy", "Chrono", "Astral", "Wild", "Electric", "Phantom",
+      "Paradox", "Chaotic", "Spicy", "Turbo", "Luminous", "Volatile"
+    ],
+    "nouns": [
+      "Cascade", "Totem", "Convergence", "Eruption", "Mirage", "Rift",
+      "Pinata", "Vortex", "Tempest", "Alchemy", "Catalyst", "Singularity",
+      "Carnival", "Omen", "Reckoning", "Anomaly", "Surge", "Jamboree"
+    ]
+  }
+}

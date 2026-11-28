@@ -1,0 +1,22 @@
+{
+  "display_name": "Golden Salute Twist",
+  "description": "Creates a glowing potion mist for {title}",
+  "timing": "pre",
+  "griefing": false,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": [],
+  "auto_weight": 0,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:lingering_zone",
+      "effects": ["{mob_effect}"],
+      "count": 1,
+      "radius": 2.5,
+      "duration_ticks": 60,
+      "amplifier": 0
+    }
+  ]
+}

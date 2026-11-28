@@ -1,0 +1,73 @@
+{
+  "display_name": "Sonic Boing Apocalypse",
+  "description": "Combines spring-trail & item-magnet anomalies with hyper speed, step-height, and wind + shulker rings",
+  "category": "anomalies",
+  "griefing": false,
+  "combat_blocked": false,
+  "inventory_trick": false,
+  "interactive_challenge": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:world_anomaly",
+      "anomaly_kind": "spring_trail",
+      "duration_ticks": "{chaos*25+100}",
+      "palette": ["{primary_block}", "{secondary_block}"],
+      "particle": "{particle}",
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:world_anomaly",
+      "anomaly_kind": "item_magnet_storm",
+      "duration_ticks": "{chaos*25+100}",
+      "palette": ["{primary_block}"],
+      "particle": "{particle}",
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "movement_speed",
+      "amount": 0.65,
+      "operation": "add_multiplied_base",
+      "duration_ticks": 220,
+      "target": "player",
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "step_height",
+      "amount": 2.5,
+      "operation": "add_value",
+      "duration_ticks": 220,
+      "target": "player",
+      "anchor": "player"
+    },
+    {
+      "type": "procedural_lucky_blocks:delay",
+      "ticks": 15,
+      "effect": {
+        "type": "procedural_lucky_blocks:sequence",
+        "effects": [
+          {
+            "type": "procedural_lucky_blocks:projectile_barrage",
+            "projectile_kind": "wind_charge",
+            "pattern": "ring_outward",
+            "count": "{chaos*2+6}",
+            "speed": 1.1
+          },
+          {
+            "type": "procedural_lucky_blocks:projectile_barrage",
+            "projectile_kind": "shulker_bullet",
+            "pattern": "ring_outward",
+            "count": "{chaos+1}",
+            "speed": 0.7
+          }
+        ]
+      }
+    }
+  ]
+}

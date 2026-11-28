@@ -1,0 +1,45 @@
+{
+  "display_name": "Quantum Shrink Opener",
+  "description": "Triggers a portal warp chime, shrinks everyone nearby to half size, and boosts jump strength before Stage 1",
+  "timing": "pre",
+  "griefing": false,
+  "combat_blocked": false,
+  "min_luck": -100,
+  "max_luck": 100,
+  "min_chaos": 1,
+  "auto_inject_into": ["*"],
+  "auto_weight": 2,
+  "effects": [
+    {
+      "type": "procedural_lucky_blocks:sound",
+      "sound": "minecraft:block.portal.trigger",
+      "volume": 1.0,
+      "pitch": 1.5
+    },
+    {
+      "type": "procedural_lucky_blocks:message",
+      "text": { "text": "QUANTUM SHRINK ACTIVE!", "color": "light_purple", "bold": true },
+      "overlay": true
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "scale",
+      "amount": -0.5,
+      "operation": "add_multiplied_base",
+      "duration_ticks": 180,
+      "target": "all_nearby",
+      "radius": 10.0,
+      "anchor": "block"
+    },
+    {
+      "type": "procedural_lucky_blocks:temporary_attribute",
+      "attribute": "jump_strength",
+      "amount": 0.9,
+      "operation": "add_multiplied_base",
+      "duration_ticks": 180,
+      "target": "all_nearby",
+      "radius": 10.0,
+      "anchor": "block"
+    }
+  ]
+}
