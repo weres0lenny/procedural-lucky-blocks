@@ -34,7 +34,7 @@ public final class ProceduralGeneratorSettings {
 	public boolean allowInteractiveChallenges = true;
 	public boolean naturalGeneration = true;
 	public boolean sendSeedToChat = true;
-	public boolean showOverlayTitle = true;
+	public boolean showOverlayTitle = false;
 	public String timingPattern = "random";
 	public String fixedSeedOverride = "";
 	public Map<String, Boolean> enabledCategories = defaultCategoryMap();

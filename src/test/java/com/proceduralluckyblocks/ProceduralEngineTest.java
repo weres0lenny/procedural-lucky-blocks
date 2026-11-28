@@ -596,10 +596,12 @@ class ProceduralEngineTest {
 		ProceduralGeneratorSettings defaults = new ProceduralGeneratorSettings();
 		assertEquals(ProceduralAlgorithm.DEFAULT_ID, defaults.algorithmId());
 		assertTrue(defaults.naturalGeneration, "Expected naturalGeneration to be enabled by default");
+		assertFalse(defaults.showOverlayTitle, "Expected showOverlayTitle to be disabled by default");
 
 		ProceduralGeneratorSettings legacyPartial = ProceduralGeneratorSettings.fromJson("{\"chaosLevel\":4}");
 		assertEquals(4, legacyPartial.chaosLevel);
 		assertTrue(legacyPartial.naturalGeneration, "Expected missing naturalGeneration field in JSON to default to true");
+		assertFalse(legacyPartial.showOverlayTitle, "Expected missing showOverlayTitle field in JSON to default to false");
 
 		ProceduralGeneratorSettings settings = new ProceduralGeneratorSettings();
 		settings.algorithm = "my_pack:custom_gen";
@@ -613,6 +615,7 @@ class ProceduralEngineTest {
 		settings.allowInteractiveChallenges = false;
 		settings.naturalGeneration = false;
 		settings.sendSeedToChat = false;
+		settings.showOverlayTitle = true;
 		settings.timingPattern = "countdown_drama";
 		settings.fixedSeedOverride = "#BEEF42";
 		settings.setCategoryEnabled("structures", false);
@@ -629,6 +632,7 @@ class ProceduralEngineTest {
 		assertFalse(reloaded.allowInteractiveChallenges);
 		assertFalse(reloaded.naturalGeneration);
 		assertFalse(reloaded.sendSeedToChat);
+		assertTrue(reloaded.showOverlayTitle);
 		assertEquals("countdown_drama", reloaded.timingPattern);
 		assertFalse(reloaded.isCategoryEnabled("structures"));
 
