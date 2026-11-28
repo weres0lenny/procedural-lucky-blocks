@@ -1093,8 +1093,8 @@ public class ProceduralLuckyBlocksGameTests {
 					"Expected Overworld Biomes.PLAINS to receive natural_chaos_lucky_block via fabric:add_features biome modifier"
 			);
 
-			// Build clean open-sky 3x3 stone platforms inside the test plot
-			BlockPos loneOriginRel = new BlockPos(4, 3, 2);
+			// Build clean open-sky platforms above the test plot bounding cage so heightmap matches surfaceY
+			BlockPos loneOriginRel = new BlockPos(4, 10, 2);
 			helper.setBlock(loneOriginRel.below(), Blocks.STONE);
 			helper.setBlock(loneOriginRel, Blocks.AIR);
 			helper.setBlock(loneOriginRel.above(), Blocks.AIR);
@@ -1126,8 +1126,9 @@ public class ProceduralLuckyBlocksGameTests {
 					"Expected /procedurallucky config natural_gen true to succeed");
 			helper.assertTrue(ProceduralGeneratorSettings.get().naturalGeneration,
 					"Expected naturalGeneration setting to become true");
+			BlockPos loneAbs = helper.absolutePos(loneOriginRel);
 			helper.assertTrue(
-					loneFeature.place(helper.getLevel(), chunkGen, RandomSource.create(123L), helper.absolutePos(loneOriginRel)),
+					loneFeature.place(helper.getLevel(), chunkGen, RandomSource.create(123L), loneAbs),
 					"Expected lone natural feature to place on open flat stone"
 			);
 			helper.assertBlockPresent(ModChaosBlocks.CHAOS_LUCKY_BLOCK, loneOriginRel);
@@ -1137,7 +1138,7 @@ public class ProceduralLuckyBlocksGameTests {
 					"Expected lone natural block luck within [-35, 35], got " + loneLuck);
 
 			// 3. Water ground is rejected
-			BlockPos waterOriginRel = new BlockPos(2, 3, 2);
+			BlockPos waterOriginRel = new BlockPos(2, 10, 2);
 			helper.setBlock(waterOriginRel.below(), Blocks.WATER);
 			helper.setBlock(waterOriginRel, Blocks.AIR);
 			helper.setBlock(waterOriginRel.above(), Blocks.AIR);
@@ -1147,7 +1148,7 @@ public class ProceduralLuckyBlocksGameTests {
 			);
 
 			// 4. Shrine placement on a clean 3x3 stone pad
-			BlockPos shrineOriginRel = new BlockPos(4, 3, 5);
+			BlockPos shrineOriginRel = new BlockPos(4, 10, 5);
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dz = -1; dz <= 1; dz++) {
 					helper.setBlock(shrineOriginRel.offset(dx, -1, dz), Blocks.STONE);
